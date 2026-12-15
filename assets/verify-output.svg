@@ -53,13 +53,13 @@
 <g font-family="'Sarasa Mono SC', 'DejaVu Sans Mono', monospace" font-size="20" xml:space="preserve">
 
   <text x="112" y="350"><tspan fill="#69D9E8">$</tspan><tspan fill="#F4F1E8"> python3 checks/verify_a.py</tspan></text>
-  <text x="112" y="382" fill="#5BE39A" font-weight="700">PASS /home/Cloudy/Desktop/prompt-foundry-bootstrapper</text>
+  <text x="112" y="382" fill="#5BE39A" font-weight="700">PASS &lt;repo&gt;</text>
   <text x="112" y="414" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    A01 必需文件齐全: all present</text>
   <text x="112" y="446" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    A03 入口/路由预算: AGENTS=1222/2500, ROUTER=1985/3500, combined=3207/5000</text>
   <text x="112" y="478" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    A08 论文清单 22 篇: 22 entries</text>
   <text x="112" y="510" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    A14 A manifest 完整: valid</text>
   <text x="112" y="574"><tspan fill="#69D9E8">$</tspan><tspan fill="#F4F1E8"> python3 checks/verify_b.py out/prompt-foundry</tspan></text>
-  <text x="112" y="606" fill="#5BE39A" font-weight="700">PASS /home/Cloudy/Desktop/prompt-foundry-bootstrapper/out/prompt-foundry</text>
+  <text x="112" y="606" fill="#5BE39A" font-weight="700">PASS &lt;repo&gt;/out/prompt-foundry</text>
   <text x="112" y="638" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    B01 必需文件齐全: all required files exist</text>
   <text x="112" y="670" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    B04 入口/索引预算: AGENTS=896/2500, INDEX=2123/3500, combined=3019/5000</text>
   <text x="112" y="702" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    K01 run_checks.py 可运行并通过有效/无效 fixture: valid fixture passed; invalid fixture failed with an explanation</text>
