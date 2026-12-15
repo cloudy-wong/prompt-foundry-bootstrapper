@@ -50,10 +50,10 @@ cd prompt-foundry-bootstrapper
 2. Send:
 
    ```text
-   按 AGENTS.md 执行：<your one-sentence request>
+   Execute per AGENTS.md: <your one-sentence request>
    ```
 
-   The prompt is in Chinese because the workspace documents are in Chinese; requests can be written in any language.
+   Replace `<your one-sentence request>` with your request. Requests can be written in any language.
 3. B reads `AGENTS.md` and `INDEX.md` first, then loads the route, playbook, templates, and checks needed for your request.
 
 No manual file picking is required, and you do not have to pre-load the modules.
