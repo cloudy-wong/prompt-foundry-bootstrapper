@@ -32,6 +32,8 @@ A does not solve your one-off task itself, and it is not a single prompt. Its su
 
 What A and B guarantee at minimum and can achieve at best is documented in [`LIMITS.md`](./LIMITS.md).
 
+Definitions for terms used here and in the included example — progressive disclosure, T-ids, stage gates, cost guard and more — are in [`GLOSSARY.md`](./GLOSSARY.md).
+
 > [!IMPORTANT]
 > A is deliberately thin. `AGENTS.md` is the entry point, `ROUTER.md` is the loading map, and everything else is loaded only when the current stage needs it. During execution, A writes only to `out/` and `work/`; the builder kit (`AGENTS.md`, `ROUTER.md`, `modules/`, `seed/`, `templates/`, `checks/`, `DESIGN.md`) is read-only.
 
@@ -226,6 +228,7 @@ The checker verifies the package's declared files, T-id coverage, placeholders a
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | How to start B from a user's perspective |
 | [`USAGE.md`](./USAGE.md) | A full walkthrough using the included example deliverable |
 | [`REFERENCES.md`](./REFERENCES.md) | Full bibliography: the 22 papers and the engineering sources |
+| [`GLOSSARY.md`](./GLOSSARY.md) | Definitions of the terms used across A, B and the included example |
 | [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | A complete FOUNDRY-route example produced by B |
 | [`LICENSE`](./LICENSE) | MIT license terms |
 | [`manifest.json`](./manifest.json) | The machine-readable companion manifest for A |

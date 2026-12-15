@@ -10,6 +10,8 @@
   "usage_guide_zh": "USAGE.zh-CN.md",
   "references": "REFERENCES.md",
   "references_zh": "REFERENCES.zh-CN.md",
+  "glossary": "GLOSSARY.md",
+  "glossary_zh": "GLOSSARY.zh-CN.md",
   "license": "MIT",
   "license_file": "LICENSE",
   "repository": "https://github.com/cloudy-wong/prompt-foundry-bootstrapper",

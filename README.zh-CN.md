@@ -31,6 +31,8 @@ A 不替用户完成某个一次性任务，也不是一条完整提示词。它
 
 关于 A 与 B 最低保证什么、最好能达到什么，见 [`LIMITS.zh-CN.md`](./LIMITS.zh-CN.md)。
 
+本仓库与示例中的术语（渐进式按需加载、T-id、阶段门、成本守卫等）见 [`GLOSSARY.zh-CN.md`](./GLOSSARY.zh-CN.md)。
+
 > [!IMPORTANT]
 > A 有意保持薄入口。`AGENTS.md` 是入口，`ROUTER.md` 是加载地图；其余文件只在当前阶段需要时加载。执行 A 时只写 `out/` 与 `work/`，造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`DESIGN.md`）是只读资产。
 
@@ -224,6 +226,7 @@ python3 checks/run_checks.py foundry-run/<slug>
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | 从使用者角度启动 B |
 | [`USAGE.zh-CN.md`](./USAGE.zh-CN.md) | 以仓库内示例交付物为参考的完整使用步骤 |
 | [`REFERENCES.zh-CN.md`](./REFERENCES.zh-CN.md) | 完整书目：22 篇论文与工程来源 |
+| [`GLOSSARY.zh-CN.md`](./GLOSSARY.zh-CN.md) | A、B 与随附示例中的术语解释 |
 | [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | 由 B 产出的一个完整 FOUNDRY 示例 |
 | [`LICENSE`](./LICENSE) | MIT 许可证条款 |
 | [`manifest.json`](./manifest.json) | A 的机器可读伴随清单 |

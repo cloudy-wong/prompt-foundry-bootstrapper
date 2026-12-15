@@ -93,6 +93,8 @@ B 会自行选择路由，不需要你预先指定。在 Harness 会话中打开
 
 示例位于 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/)。它是一套 DSH 编排系统，用 12 个全新的顶层会话生产单机像素游戏《模拟城市：深圳AI之都》。它**不是**游戏成品，目录里没有游戏源码、APK 或 EXE。
 
+本节使用的术语（顶层会话、阶段门、修复会话、成本守卫等）见[术语表](./GLOSSARY.zh-CN.md)。
+
 ### 入口文件
 
 | 文件 | 用途 |
