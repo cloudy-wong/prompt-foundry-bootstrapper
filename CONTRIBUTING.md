@@ -33,7 +33,7 @@ For the included example:
 
 ```bash
 cd out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator
-node --test --test-concurrency=1 tests/
+node --test --test-concurrency=1 tests/*.test.mjs
 node checks/check-kit.mjs
 ```
 

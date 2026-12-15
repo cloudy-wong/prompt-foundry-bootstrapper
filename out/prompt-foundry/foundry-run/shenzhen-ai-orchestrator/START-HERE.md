@@ -96,7 +96,7 @@ node orchestrator.mjs next --run runs/shenzhen-ai-capital
 
 ```bash
 # 交付物B 自测：假 DSH 覆盖全流程/并行/修复/守卫/最终返工/手动模式
-node --test --test-concurrency=1 tests/
+node --test --test-concurrency=1 tests/*.test.mjs
 
 # 交付物B 结构/需求覆盖/无伪装产物检查
 node checks/check-kit.mjs

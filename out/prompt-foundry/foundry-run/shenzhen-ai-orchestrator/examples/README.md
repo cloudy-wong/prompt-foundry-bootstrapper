@@ -7,7 +7,7 @@
 `tests/fake-dsh.mjs` 模拟 DSH headless 的 NDJSON 事件与产物写入；`tests/helpers.mjs` 为 12 个阶段生成最小文件、假归档、校验和与报告，使每个阶段门都能被真实执行。测试：
 
 ```bash
-node --test --test-concurrency=1 tests/
+node --test --test-concurrency=1 tests/*.test.mjs
 ```
 
 覆盖：

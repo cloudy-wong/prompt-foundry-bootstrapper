@@ -18,7 +18,7 @@ python3 checks/verify_b.py out/prompt-foundry
 ```
 
 <!-- For the included example, also run: 如改动示例，也请运行：
-node --test --test-concurrency=1 tests/
+node --test --test-concurrency=1 tests/*.test.mjs
 node checks/check-kit.mjs
 -->
 

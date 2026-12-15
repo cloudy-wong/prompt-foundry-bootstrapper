@@ -54,7 +54,7 @@ jobs:
           node-version: "22"
 
       - name: Run orchestrator tests
-        run: node --test --test-concurrency=1 tests/
+        run: node --test --test-concurrency=1 tests/*.test.mjs
 
       - name: Check example structure
         run: node checks/check-kit.mjs

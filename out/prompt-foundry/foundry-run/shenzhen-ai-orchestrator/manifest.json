@@ -73,8 +73,8 @@
   "task_checks": [
     {
       "name": "交付物B 编排器自测（假 DSH 全流程/守卫/手动/返工）",
-      "command": "node --test --test-concurrency=1 tests/",
-      "evidence": "node --test --test-concurrency=1 tests/"
+      "command": "node --test --test-concurrency=1 tests/*.test.mjs",
+      "evidence": "node --test --test-concurrency=1 tests/*.test.mjs"
     },
     {
       "name": "交付物B 套件结构检查",

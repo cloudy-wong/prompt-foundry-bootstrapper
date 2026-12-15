@@ -129,3 +129,10 @@
 | 验收标准锁定、旧证据清理 | `tests/orchestrator.test.mjs` 对应测试通过 | 2026-12-15 | 已核验 |
 | 结构与任务检查 | `node checks/check-kit.mjs` → 130/130；`python3 checks/run_checks.py ...` → ok=true（listed_files=60）；`--run-task-checks` exit 0（27/27 tests、130/130 check-kit） | 2026-12-15 | 已核验（日志 evidence/） |
 | 独立审查无 Critical/High | `REVIEW_REPORT.md` 结论：通过；Critical 0 / High 0 / Medium 1 / Low 4 / Info 4 | 2026-12-15 | 已核验 |
+
+## 公开版本兼容性更新（2026-12-15）
+
+- 为兼容 CI 使用的 Node 22 测试运行器，当前测试命令为 `node --test --test-concurrency=1 tests/*.test.mjs`。已在 Node 22.23.5 与 Node 26.15.0 实测通过 27/27。上方早期记录中的 `node --test --test-concurrency=1 tests/` 是旧写法，保留为历史。
+- 为便于单独分发，B 快照与示例目录各自附带 MIT `LICENSE`；示例 manifest 的 `files` 增加 `LICENSE`，当前结构检查为 `listed_files=61`（上方记录中的 60 为加入 LICENSE 之前的数字）。`node checks/check-kit.mjs` 仍为 130/130。
+- doctor 脱敏测试中的 3 个假密钥夹具改为明显的 `fixture-...` 形状，不再模仿真实 provider 密钥；测试断言未变，27/27 通过。
+- `python3 checks/run_checks.py foundry-run/shenzhen-ai-orchestrator --run-task-checks` 在本次更新后复核通过：两项 task check 均 exit 0。

@@ -52,6 +52,6 @@ Command or prompt (redacted)
 
 - [ ] `python3 checks/verify_a.py`
 - [ ] `python3 checks/verify_b.py out/prompt-foundry`
-- [ ] Example tests: `node --test --test-concurrency=1 tests/`
+- [ ] Example tests: `node --test --test-concurrency=1 tests/*.test.mjs`
 - [ ] Example structure: `node checks/check-kit.mjs`
 - [ ] Not run / 不适用

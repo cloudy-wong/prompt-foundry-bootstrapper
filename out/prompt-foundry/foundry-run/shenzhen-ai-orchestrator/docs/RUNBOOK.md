@@ -110,7 +110,7 @@ node orchestrator.mjs gate --run <dir> --stage <id>
 - `limits.gateCommandTimeoutSec`：单条门禁命令超时（默认 600s；执行 e2e/打包时可按需提高）。
 - `dsh.extraArgs`、`dsh.addDirs`、`dsh.command`、`profile`、`approvalPolicy`。
 
-修改阶段/门禁：编辑 `orchestration/stages.json`、对应 `orchestration/prompts/*.md`，然后运行 `node --test --test-concurrency=1 tests/` 与 `node checks/check-kit.mjs`（其中一些断言写死了阶段数量/关键门禁，改设计时要同步更新测试与文档，避免自欺）。
+修改阶段/门禁：编辑 `orchestration/stages.json`、对应 `orchestration/prompts/*.md`，然后运行 `node --test --test-concurrency=1 tests/*.test.mjs` 与 `node checks/check-kit.mjs`（其中一些断言写死了阶段数量/关键门禁，改设计时要同步更新测试与文档，避免自欺）。
 
 ## 7. 权限与安全
 
@@ -137,7 +137,7 @@ node orchestrator.mjs gate --run <dir> --stage <id>
 ## 10. 安全地验证 B 自身
 
 ```bash
-node --test --test-concurrency=1 tests/       # 动态全流程/守卫/手动/返工 + 静态套件检查
+node --test --test-concurrency=1 tests/*.test.mjs  # 动态全流程/守卫/手动/返工 + 静态套件检查
 node checks/check-kit.mjs                     # 结构检查
 node orchestrator.mjs doctor                  # 真实 CLI 探测
 ```

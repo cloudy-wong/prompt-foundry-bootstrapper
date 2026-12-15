@@ -203,7 +203,7 @@ Do not lower acceptance criteria or blindly raise limits to get past a block.
 ### Self-check the example
 
 ```bash
-node --test --test-concurrency=1 tests/
+node --test --test-concurrency=1 tests/*.test.mjs
 node checks/check-kit.mjs
 ```
 

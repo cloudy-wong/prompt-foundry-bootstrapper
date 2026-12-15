@@ -63,7 +63,7 @@ node orchestrator.mjs run --run runs/shenzhen-ai-capital
 
 ## 自测与当前验证状态（摘要）
 
-- `node --test --test-concurrency=1 tests/`：27 项测试全部通过（15 个动态编排用例 + 12 个套件自测）；使用**假 DSH 运行器**覆盖全流程、并行、修复、token/子代理/workflow/工具数/超时守卫、子代理不可放开（遗留参数无效）、手动模式、最终返工循环、验收标准锁定、过期证据清理与外部工作区；并覆盖 provider 预设与 DSH 凭据存储检测。
+- `node --test --test-concurrency=1 tests/*.test.mjs`：27 项测试全部通过（15 个动态编排用例 + 12 个套件自测）；使用**假 DSH 运行器**覆盖全流程、并行、修复、token/子代理/workflow/工具数/超时守卫、子代理不可放开（遗留参数无效）、手动模式、最终返工循环、验收标准锁定、过期证据清理与外部工作区；并覆盖 provider 预设与 DSH 凭据存储检测。
 - `node checks/check-kit.mjs`：结构、种子覆盖、技能安装、无伪装产物检查。
 - `node orchestrator.mjs doctor`：在本环境解析到 Desktop 的 DSH CLI，并实际执行 `--profile headless --help` 成功。
 - **已验证的增量**：用 DSH Desktop 已存的 OpenCode Go 凭据（`init --provider opencode-go` + headless `--patch`）完成过一次真实 headless 短提示冒烟，收到 `final.reason.kind = "completed"`，没有提供 `DEEPSEEK_API_KEY`。
