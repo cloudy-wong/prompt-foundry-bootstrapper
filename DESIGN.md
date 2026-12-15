@@ -74,3 +74,5 @@ A 还带一份 `manifest.json` 作为机器可读伴随清单（入口、路由�
 - Manus：[Context Engineering for AI Agents](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus)（仅用于稳定前缀/缓存线索）。
 
 这些是工程实践/设计来源，不是 22 篇论文；B 的论文引用库只对论文集合负责，二者不混写。
+
+22 篇论文与工程来源的完整书目、链接与核对日期见 [`REFERENCES.md`](REFERENCES.md)（中文：[`REFERENCES.zh-CN.md`](REFERENCES.zh-CN.md)）。

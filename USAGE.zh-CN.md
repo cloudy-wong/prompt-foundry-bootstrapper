@@ -2,7 +2,7 @@
 
 [English](./USAGE.md) · 简体中文 · [返回 README](./README.zh-CN.md)
 
-这份说明讲清楚 Prompt Foundry Bootstrapper（A）和它生成的 Prompt Foundry（B）怎么用，并以仓库中已经包含的输出 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) 作为具体示例。
+这份说明讲清楚 Prompt Foundry Bootstrapper（A）和它生成的 Prompt Foundry（B）怎么用，并以仓库中已经包含的输出 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) 作为具体示例。内容覆盖 B 的四种路由（LITE、BUILD、FOUNDRY、META），以及示例的手动与自动路径、两种 provider 预设、可选并行调度和可选技能安装。
 
 ## 1. 先分清三层是什么
 
@@ -45,11 +45,7 @@ out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/
    按 AGENTS.md 执行：<你的一句话需求>
    ```
 
-   需求可以用任何语言写。例如：
-
-   ```text
-   按 AGENTS.md 执行：把 inputs/sales.csv 做成 Q3 复盘，交付 report.md 和 3 张图，数字必须能复算。
-   ```
+   需求可以用任何语言写。下文第 3 节给出每种路由的示例请求。
 
 3. B 先读 `AGENTS.md` 与 `INDEX.md`，选择路由（LITE / BUILD / FOUNDRY / META），再只加载当前需要的模块、playbook、模板与检查。
 
@@ -80,7 +76,20 @@ out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/
 
 需要时 B 会提问；默认情况下它先按最合理假设推进，并把假设写进 `BRIEF.md`。
 
-## 3. 试用仓库里的示例
+## 3. 四种路由的示例请求
+
+B 会自行选择路由，不需要你预先指定。在 Harness 会话中打开 [`out/prompt-foundry/`](./out/prompt-foundry/)，发送 `按 AGENTS.md 执行：<需求>`。下表只列出需求部分，以及每种路由大致会得到什么。
+
+| 路由 | 示例需求 | 预期结果 |
+|---|---|---|
+| **LITE** | 把“项目已经全部做完了，应该没有什么问题”改得更专业，给客户发邮件用。 | 直接在回复里给出可用的改写；不强制生成 run 目录。 |
+| **BUILD** | 把 `inputs/sales.csv` 做成 Q3 复盘，交付 `report.md` 和 3 张图；计算收入、订单数、复购率与渠道贡献，所有数字都要能复算。 | run 目录里有 `BRIEF.md`、报告与图表、任务专属检查、`manifest.json` 与 `EVAL.md`。 |
+| **FOUNDRY** | 帮我准备下周的董事会材料，主题是我们要不要在海外开新市场。现在只有一些零散想法，还没统一口径。 | 面向决策的成品：假设、选项、证据、风险与建议；复杂任务会比较多条路线并做独立验证。 |
+| **META** | 给我做一个提示词系统，能把客户的一句模糊需求变成可交付的提案；要能持续改进，别给我一条大提示词。 | 渐进式模块化提示词系统：薄入口、路由、检查与测试，而不是一条大提示词。 |
+
+仓库里的 [`shenzhen-ai-orchestrator`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) 示例也是一次 FOUNDRY 路由的结果。B 可能先按 BUILD 开始，发现需求模糊、价值高或约束复杂后再按 FOUNDRY 处理。对抗性需求（例如要求伪造引用或承诺 100% 成功）由 B 的边界处理，不另设路由；行为用例见 [`out/prompt-foundry/CASES.md`](./out/prompt-foundry/CASES.md)。
+
+## 4. 试用仓库里的示例
 
 示例位于 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/)。它是一套 DSH 编排系统，用 12 个全新的顶层会话生产单机像素游戏《模拟城市：深圳AI之都》。它**不是**游戏成品，目录里没有游戏源码、APK 或 EXE。
 
@@ -133,6 +142,8 @@ node orchestrator.mjs next --run runs/shenzhen-ai-capital
 
 5. 再运行 `next` 进入下一阶段。如果门禁失败，`next` 会生成修复任务书。
 
+同样的“只准备下一步、不启动模型”的做法也可以用 `node orchestrator.mjs run --run runs/shenzhen-ai-capital --manual`。
+
 手动模式无法实时强制单会话 token 上限，也无法拦截会话内子代理。需要硬性护栏时请使用自动模式；细节见示例里的 `docs/COST_CONTROL.md`。
 
 ### 自动模式——会产生真实模型用量
@@ -155,6 +166,14 @@ node orchestrator.mjs run --run runs/shenzhen-ai-capital
 ```
 
 `run` 会为每个阶段启动新的顶层 headless 会话，独立重跑阶段门禁，并在失败时开启修复会话。默认串行；`--jobs 2` 只并行同一并行组里互不依赖的阶段。默认全局上限为 24 个顶层会话、3,500,000 token；配置见 `config/orchestrator.config.json`。会话内子代理与 `workflow` 被刻意禁用。
+
+如果要让同一并行组中互不依赖的阶段并行（当前是 QA 的两个阶段）：
+
+```bash
+node orchestrator.mjs run --run runs/shenzhen-ai-capital --jobs 2
+```
+
+这仍然属于自动模式，仍然会产生真实模型用量。
 
 ### 安装为 DSH 技能（可选）
 
@@ -188,7 +207,7 @@ node checks/check-kit.mjs
 
 这些测试使用假 DSH 运行器，不调用模型。示例的 `EVAL.md` 与 `REVIEW_REPORT.md` 记录了完整证据与已知限制。仓库刻意不包含完整的游戏生产结果；运行完整流程会消耗模型用量，并把游戏项目写到运行目录的工作区中。
 
-## 4. 验证本仓库
+## 5. 验证本仓库
 
 在仓库根目录运行：
 
@@ -199,9 +218,10 @@ python3 checks/verify_b.py out/prompt-foundry
 
 两个检查都应退出 0；它们需要 Python 3.9+，只用标准库。`verify_a.py` 检查造厂工作区；`verify_b.py` 检查生成的 B 的结构、渐进式披露与继承性，并用有效/无效夹具检验 B 自带的检查器。它们能证明与不能证明什么，见 [README.zh-CN.md](./README.zh-CN.md) 的验证章节。
 
-## 5. 边界与下一步
+## 6. 边界与下一步
 
 - A 与 B 的完整上限和下限约定见 [`LIMITS.zh-CN.md`](./LIMITS.zh-CN.md)。
+- 设计所依据的研究论文与工程来源：[`REFERENCES.zh-CN.md`](./REFERENCES.zh-CN.md)。
 - B 不保证产出的内容天然正确。它的检查是机械检查；语义质量仍需要独立验证和你的验收。
 - 仓库里的示例是一个面向 DSH 的交付物。它的完整游戏生产流程没有在本仓库里端到端执行过；已记录的是套件自身的测试与环境探测。
 - 要从 A 重新构建 B，请按根目录 [README.zh-CN.md](./README.zh-CN.md) 的快速开始，在 Harness 会话中运行 A。

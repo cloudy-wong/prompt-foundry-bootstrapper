@@ -136,11 +136,13 @@ B does not force every request through the same heavy process. It routes work by
 
 The delivery playbooks cover `document`, `code`, `analysis` and `prompt-system`. Tasks that produce files get a run directory with `BRIEF.md`, deliverables, `manifest.json`, `EVAL.md` and `STATE.md`.
 
+Worked requests for all four routes are in the [usage guide](./USAGE.md).
+
 If the target Harness supports the Agent Skills open standard, B can be wrapped with an extremely thin `SKILL.md` that points to `INDEX.md`. It is an optional adaptor, not a replacement for `AGENTS.md`.
 
 ## 🚀 Usage Example
 
-A complete walkthrough is in [`USAGE.md`](./USAGE.md). It uses the deliverable included at [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) as the reference output.
+A complete walkthrough — including worked requests for all four routes and the example's manual and automatic paths — is in [`USAGE.md`](./USAGE.md). It uses the deliverable included at [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) as the reference output.
 
 The short path:
 
@@ -168,6 +170,8 @@ The short path:
 ├── README.zh-CN.md            简体中文 README
 ├── USAGE.md                   Step-by-step usage with the included example
 ├── USAGE.zh-CN.md             使用说明（中文）
+├── REFERENCES.md              Academic bibliography and engineering sources
+├── REFERENCES.zh-CN.md        参考文献与技术引用（中文）
 ├── LICENSE                    MIT License
 ├── .gitignore                 Ignores local runtime state, Python caches and secrets
 ├── DESIGN.md                  Design rationale, trade-offs and sources
@@ -221,6 +225,7 @@ The checker verifies the package's declared files, T-id coverage, placeholders a
 | [`seed/INDEX.md`](./seed/INDEX.md) | The seed loading map and the 22-paper corpus layout |
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | How to start B from a user's perspective |
 | [`USAGE.md`](./USAGE.md) | A full walkthrough using the included example deliverable |
+| [`REFERENCES.md`](./REFERENCES.md) | Full bibliography: the 22 papers and the engineering sources |
 | [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | A complete FOUNDRY-route example produced by B |
 | [`LICENSE`](./LICENSE) | MIT license terms |
 | [`manifest.json`](./manifest.json) | The machine-readable companion manifest for A |
@@ -264,6 +269,20 @@ The read-only boundary applies during a run of A; maintainer changes to the kit 
 ## 📜 License
 
 Distributed under the [MIT License](./LICENSE). Copyright © 2026 cloudy-wong.
+
+## 📚 References
+
+The full bibliography is in [`REFERENCES.md`](./REFERENCES.md): 22 research papers on prompt programming, evolutionary prompt optimization, agent composition and memory, and latent reasoning, plus public engineering sources from Anthropic, Agent Skills, Cognition, HumanLayer, OpenAI, Microsoft and Manus.
+
+Selected citations:
+
+- Khattab et al., *[DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines](https://arxiv.org/abs/2310.03714)* (arXiv:2310.03714, 2023).
+- Pryzant et al., *[Automatic Prompt Optimization with "Gradient Descent" and Beam Search](https://arxiv.org/abs/2305.03495)* (EMNLP 2023).
+- Agrawal et al., *[GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning](https://arxiv.org/abs/2507.19457)* (ICLR 2026).
+- Anthropic, *[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)*.
+- Anthropic, *[Equipping agents for the real world with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)*.
+
+The notes on borrowed mechanisms and their limits are in [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md), [`seed/sources/`](./seed/sources/), [`seed/06-external-patterns.md`](./seed/06-external-patterns.md), [`DESIGN.md`](./DESIGN.md) and B's [`references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md).
 
 ## 🙏 Acknowledgements
 

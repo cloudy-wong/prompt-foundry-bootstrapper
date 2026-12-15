@@ -134,11 +134,13 @@ B 不会把所有请求都塞进同一套重流程，而是按清晰度、风险
 
 交付类型 playbook 覆盖 `document`、`code`、`analysis` 与 `prompt-system`。会产出文件的任务会留下一个 run 目录，里面有 `BRIEF.md`、成品、`manifest.json`、`EVAL.md` 与 `STATE.md`。
 
+四种路由的示例请求见[使用说明](./USAGE.zh-CN.md)。
+
 如果目标 Harness 支持 Agent Skills 开放标准，可以用一个极薄的 `SKILL.md` 指向 `INDEX.md` 作为适配器；它是可选项，不替代 `AGENTS.md`。
 
 ## 🚀 使用示例
 
-完整步骤见 [`USAGE.zh-CN.md`](./USAGE.zh-CN.md)。它以仓库里附带的 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) 作为参考输出。
+完整步骤见 [`USAGE.zh-CN.md`](./USAGE.zh-CN.md)：包含四种路由的示例请求，以及示例的手动与自动路径。它以仓库里附带的 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) 作为参考输出。
 
 最短路径：
 
@@ -166,6 +168,8 @@ B 不会把所有请求都塞进同一套重流程，而是按清晰度、风险
 ├── README.zh-CN.md            简体中文 README（本文件）
 ├── USAGE.md                   英文使用说明
 ├── USAGE.zh-CN.md             使用说明（本文件）
+├── REFERENCES.md              英文文献与技术引用
+├── REFERENCES.zh-CN.md        参考文献与技术引用（本文件）
 ├── LICENSE                    MIT 许可证
 ├── .gitignore                 忽略本地运行状态、Python 缓存与密钥
 ├── DESIGN.md                  设计取舍与来源
@@ -219,6 +223,7 @@ python3 checks/run_checks.py foundry-run/<slug>
 | [`seed/INDEX.md`](./seed/INDEX.md) | seed 加载地图与 22 篇论文库的结构 |
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | 从使用者角度启动 B |
 | [`USAGE.zh-CN.md`](./USAGE.zh-CN.md) | 以仓库内示例交付物为参考的完整使用步骤 |
+| [`REFERENCES.zh-CN.md`](./REFERENCES.zh-CN.md) | 完整书目：22 篇论文与工程来源 |
 | [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | 由 B 产出的一个完整 FOUNDRY 示例 |
 | [`LICENSE`](./LICENSE) | MIT 许可证条款 |
 | [`manifest.json`](./manifest.json) | A 的机器可读伴随清单 |
@@ -262,6 +267,20 @@ A 有意不把常驻群聊、无界多代理辩论、自动长期记忆写入与
 ## 📜 许可证
 
 本项目采用 [MIT 许可证](./LICENSE) 发布。Copyright © 2026 cloudy-wong。
+
+## 📚 参考文献
+
+完整书目见 [`REFERENCES.zh-CN.md`](./REFERENCES.zh-CN.md)：22 篇关于提示编程、进化式提示优化、智能体组合与记忆、隐空间推理的研究论文，以及 Anthropic、Agent Skills、Cognition、HumanLayer、OpenAI、Microsoft 与 Manus 的公开工程来源。
+
+选列：
+
+- Khattab 等，*[DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines](https://arxiv.org/abs/2310.03714)*（arXiv:2310.03714，2023）。
+- Pryzant 等，*[Automatic Prompt Optimization with "Gradient Descent" and Beam Search](https://arxiv.org/abs/2305.03495)*（EMNLP 2023）。
+- Agrawal 等，*[GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning](https://arxiv.org/abs/2507.19457)*（ICLR 2026）。
+- Anthropic，*[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)*。
+- Anthropic，*[Equipping agents for the real world with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)*。
+
+论文借用方式、边界与设计理由见 [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md)、[`seed/sources/`](./seed/sources/)、[`seed/06-external-patterns.md`](./seed/06-external-patterns.md)、[`DESIGN.md`](./DESIGN.md) 与 B 的 [`references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md)。
 
 ## 🙏 致谢
 

@@ -2,7 +2,7 @@
 
 English · [简体中文](./USAGE.zh-CN.md) · [Back to README](./README.md)
 
-This guide shows how to use Prompt Foundry Bootstrapper (A) and the Prompt Foundry system it generates (B). The walkthrough uses the included output in [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) as the concrete example.
+This guide shows how to use Prompt Foundry Bootstrapper (A) and the Prompt Foundry system it generates (B). The walkthrough uses the included output in [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) as the concrete example. It covers B's four routes (LITE, BUILD, FOUNDRY, META) and the example's manual and automatic paths, both provider presets, optional parallel scheduling and optional skill installation.
 
 ## 1. Know which layer you are using
 
@@ -45,11 +45,7 @@ This is the usual starting point. Open a Harness session that has file read/writ
    按 AGENTS.md 执行：<your one-sentence request>
    ```
 
-   You can ask in any language. For example:
-
-   ```text
-   按 AGENTS.md 执行：把 inputs/sales.csv 做成 Q3 复盘，交付 report.md 和 3 张图，数字必须能复算。
-   ```
+   You can ask in any language. Section 3 below gives a worked request for each route.
 
 3. B first reads `AGENTS.md` and `INDEX.md`, chooses a route (LITE / BUILD / FOUNDRY / META), and loads only the modules, playbooks, templates and checks it needs.
 
@@ -80,7 +76,20 @@ The included example is one FOUNDRY-route result. The request that produced it w
 
 B may ask clarifying questions when needed, but it defaults to reasonable assumptions and records them in `BRIEF.md`.
 
-## 3. Try the included example
+## 3. Example requests for every route
+
+B picks the route; you do not choose it explicitly. Open [`out/prompt-foundry/`](./out/prompt-foundry/) in a Harness session and send `按 AGENTS.md 执行：<request>`. The table below shows the request part for each route and the kind of result to expect.
+
+| Route | Example request | What to expect |
+|---|---|---|
+| **LITE** | Rewrite "The project is completely finished, so there shouldn't be any problems" in a more professional way for a client email. | A directly usable rewrite in the reply; no run directory is forced. |
+| **BUILD** | Turn `inputs/sales.csv` into a Q3 review and deliver `report.md` plus 3 charts; compute revenue, orders, repeat-purchase rate and channel contribution so every number can be recomputed. | A run directory with `BRIEF.md`, the report and charts, any task-specific checks, `manifest.json` and `EVAL.md`. |
+| **FOUNDRY** | Help me prepare next week's board materials on whether we should enter a new overseas market. I only have scattered ideas and no agreed framing yet. | A decision-oriented artifact with assumptions, options, evidence, risks and a recommendation; complex work may compare multiple approaches and undergo independent verification. |
+| **META** | Build me a prompt system that turns a vague client request into a deliverable proposal; it should keep improving over time, not be one giant prompt. | A modular prompt-system workspace with a thin entry, routing, checks and tests, not a single long prompt. |
+
+The included deliverable in [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) is a FOUNDRY-route result. B can start a request as BUILD and later handle it as FOUNDRY if it turns out to be ambiguous, high-value or constraint-heavy. Adversarial requests (for example, asking for fabricated citations or a 100% guarantee) are governed by B's boundaries rather than by a separate route; see [`out/prompt-foundry/CASES.md`](./out/prompt-foundry/CASES.md).
+
+## 4. Try the included example
 
 The example is in [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/). It is a DSH orchestration kit for producing *SimCity: Shenzhen AI Capital*, a single-player pixel game, across 12 new top-level sessions. It is **not** the finished game and contains no game source, APK or EXE.
 
@@ -133,6 +142,8 @@ node orchestrator.mjs next --run runs/shenzhen-ai-capital
 
 5. Run `next` again for the following stage. If the gate failed, `next` produces a repair prompt instead.
 
+The same prepare-only step is available as `node orchestrator.mjs run --run runs/shenzhen-ai-capital --manual`; it also does not start a model session.
+
 Manual mode cannot enforce per-session token limits or block in-session subagents. For hard guardrails, use automatic mode. See `docs/COST_CONTROL.md` in the example for details.
 
 ### Automatic mode — consumes real model usage
@@ -155,6 +166,14 @@ node orchestrator.mjs run --run runs/shenzhen-ai-capital
 ```
 
 `run` starts a new top-level headless session for each stage, verifies stage gates independently and opens repair sessions when a gate fails. It is serial by default; `--jobs 2` only parallelizes independent phases in the same group. The default limits are 24 top-level sessions and 3,500,000 tokens in total; see `config/orchestrator.config.json`. In-session subagents and `workflow` are deliberately blocked.
+
+To opt into parallel scheduling for stages in the same parallel group (currently the two QA stages):
+
+```bash
+node orchestrator.mjs run --run runs/shenzhen-ai-capital --jobs 2
+```
+
+This is still automatic mode and still consumes real model usage.
 
 ### Install as a DSH skill (optional)
 
@@ -188,7 +207,7 @@ node checks/check-kit.mjs
 
 These tests use a fake DSH runner and do not call a model. The example's `EVAL.md` and `REVIEW_REPORT.md` record the full evidence and known limits. The complete game-production run is intentionally not included; running it would consume model usage and produce the game project under the run's workspace.
 
-## 4. Verify the repository
+## 5. Verify the repository
 
 From the repository root:
 
@@ -199,9 +218,10 @@ python3 checks/verify_b.py out/prompt-foundry
 
 Both checks should exit 0; they need Python 3.9+ and use only the standard library. `verify_a.py` validates the bootstrapper workspace; `verify_b.py` validates the generated B's structure, progressive disclosure and inheritance, and exercises B's own checker on valid/invalid fixtures. See [`README.md`](./README.md) for what the checks do and do not prove.
 
-## 5. Boundaries and next steps
+## 6. Boundaries and next steps
 
 - For the full ceiling and floor contract of A and B, see [`LIMITS.md`](./LIMITS.md).
+- Research papers and engineering sources behind the design: [`REFERENCES.md`](./REFERENCES.md).
 - B does not guarantee that any content it produces is correct; its checks are mechanical, and semantic quality still needs independent verification and your acceptance.
 - The included example is one DSH-targeted deliverable. Its game-production workflow has not been run end to end in this repository; only the kit's own tests and environment probes are recorded.
 - To rebuild B from A, use the root [README](./README.md) and run A in a Harness session.
