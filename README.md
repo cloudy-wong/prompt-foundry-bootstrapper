@@ -3,6 +3,7 @@
 <div align="center">
   <h1>Prompt Foundry Bootstrapper</h1>
   <p><strong>A bootstrapper that turns a progressive workspace into a verified prompt-production system.</strong></p>
+  <p>用一个渐进式工作区，造出可验证的提示词生产系统。</p>
   <p>
     <a href="./README.zh-CN.md">简体中文</a> · <strong>English</strong>
   </p>
@@ -28,6 +29,8 @@ C: report / code / analysis / plan / prompt system / …
 ```
 
 A does not solve your one-off task itself, and it is not a single prompt. Its success criterion is concrete: **after one run, `out/prompt-foundry/` contains a B that the next Harness session can use directly.**
+
+What A and B guarantee at minimum and can achieve at best is documented in [`LIMITS.md`](./LIMITS.md).
 
 > [!IMPORTANT]
 > A is deliberately thin. `AGENTS.md` is the entry point, `ROUTER.md` is the loading map, and everything else is loaded only when the current stage needs it. During execution, A writes only to `out/` and `work/`; the builder kit (`AGENTS.md`, `ROUTER.md`, `modules/`, `seed/`, `templates/`, `checks/`, `DESIGN.md`) is read-only.
@@ -214,6 +217,7 @@ The checker verifies the package's declared files, T-id coverage, placeholders a
 | [`AGENTS.md`](./AGENTS.md) | The entry point and hard boundaries for running A |
 | [`ROUTER.md`](./ROUTER.md) | Which files to load at each stage |
 | [`DESIGN.md`](./DESIGN.md) | Why the kit is structured this way, and which engineering patterns it accepts or rejects |
+| [`LIMITS.md`](./LIMITS.md) | What A and B guarantee at minimum, what they can achieve at best, and what no configuration removes |
 | [`seed/INDEX.md`](./seed/INDEX.md) | The seed loading map and the 22-paper corpus layout |
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | How to start B from a user's perspective |
 | [`USAGE.md`](./USAGE.md) | A full walkthrough using the included example deliverable |
@@ -263,7 +267,6 @@ Distributed under the [MIT License](./LICENSE). Copyright © 2026 cloudy-wong.
 
 ## 🙏 Acknowledgements
 
-- The README's presentation and section flow are inspired by the [OpenHands README](https://github.com/cloudy-wong/OpenHands).
 - The design draws on public engineering work by Anthropic, Cognition, HumanLayer, OpenAI, Microsoft and Manus; the full list is in [`DESIGN.md`](./DESIGN.md).
 - The method library is built from 22 papers; see [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md), [`seed/sources/`](./seed/sources/) and [`out/prompt-foundry/references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md).
 - Thanks to everyone whose public work made the patterns in this kit testable.

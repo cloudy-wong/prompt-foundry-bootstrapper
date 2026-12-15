@@ -201,6 +201,7 @@ python3 checks/verify_b.py out/prompt-foundry
 
 ## 5. 边界与下一步
 
+- A 与 B 的完整上限和下限约定见 [`LIMITS.zh-CN.md`](./LIMITS.zh-CN.md)。
 - B 不保证产出的内容天然正确。它的检查是机械检查；语义质量仍需要独立验证和你的验收。
 - 仓库里的示例是一个面向 DSH 的交付物。它的完整游戏生产流程没有在本仓库里端到端执行过；已记录的是套件自身的测试与环境探测。
 - 要从 A 重新构建 B，请按根目录 [README.zh-CN.md](./README.zh-CN.md) 的快速开始，在 Harness 会话中运行 A。

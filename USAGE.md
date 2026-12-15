@@ -201,6 +201,7 @@ Both checks should exit 0; they need Python 3.9+ and use only the standard libra
 
 ## 5. Boundaries and next steps
 
+- For the full ceiling and floor contract of A and B, see [`LIMITS.md`](./LIMITS.md).
 - B does not guarantee that any content it produces is correct; its checks are mechanical, and semantic quality still needs independent verification and your acceptance.
 - The included example is one DSH-targeted deliverable. Its game-production workflow has not been run end to end in this repository; only the kit's own tests and environment probes are recorded.
 - To rebuild B from A, use the root [README](./README.md) and run A in a Harness session.

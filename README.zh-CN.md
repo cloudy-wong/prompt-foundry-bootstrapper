@@ -29,6 +29,8 @@ C：报告 / 代码 / 分析 / 计划 / 提示词系统 / …
 
 A 不替用户完成某个一次性任务，也不是一条完整提示词。它的成功标准很具体：**执行一次后，`out/prompt-foundry/` 里会有一个下一次 Harness 会话可以直接使用的 B。**
 
+关于 A 与 B 最低保证什么、最好能达到什么，见 [`LIMITS.zh-CN.md`](./LIMITS.zh-CN.md)。
+
 > [!IMPORTANT]
 > A 有意保持薄入口。`AGENTS.md` 是入口，`ROUTER.md` 是加载地图；其余文件只在当前阶段需要时加载。执行 A 时只写 `out/` 与 `work/`，造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`DESIGN.md`）是只读资产。
 
@@ -213,6 +215,7 @@ python3 checks/run_checks.py foundry-run/<slug>
 | [`AGENTS.md`](./AGENTS.md) | 运行 A 的入口与硬边界 |
 | [`ROUTER.md`](./ROUTER.md) | 每个阶段该加载哪些文件 |
 | [`DESIGN.md`](./DESIGN.md) | 为什么这样组织，以及采纳或拒绝了哪些工程模式 |
+| [`LIMITS.zh-CN.md`](./LIMITS.zh-CN.md) | A 与 B 最低保证什么、最好能达到什么，以及哪些限制无法消除 |
 | [`seed/INDEX.md`](./seed/INDEX.md) | seed 加载地图与 22 篇论文库的结构 |
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | 从使用者角度启动 B |
 | [`USAGE.zh-CN.md`](./USAGE.zh-CN.md) | 以仓库内示例交付物为参考的完整使用步骤 |
@@ -262,7 +265,6 @@ A 有意不把常驻群聊、无界多代理辩论、自动长期记忆写入与
 
 ## 🙏 致谢
 
-- README 的版式与章节组织参考了 [OpenHands README](https://github.com/cloudy-wong/OpenHands)。
 - 设计参考了 Anthropic、Cognition、HumanLayer、OpenAI、Microsoft 与 Manus 的公开工程实践；完整列表见 [`DESIGN.md`](./DESIGN.md)。
 - 方法库综合自 22 篇论文；见 [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md)、[`seed/sources/`](./seed/sources/) 与 [`out/prompt-foundry/references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md)。
 - 感谢所有以公开工作让这些模式可被检验的人。
