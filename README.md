@@ -66,7 +66,7 @@ For a full walkthrough using the included example deliverable, see [`USAGE.md`](
 2. Send:
 
    ```text
-   按 AGENTS.md 执行：生产 Prompt Foundry。
+   Execute per AGENTS.md: build Prompt Foundry.
    ```
 
 3. A reads `ROUTER.md` and works through its stages. It writes B to `out/prompt-foundry/` and records state and verification evidence under `work/`.
