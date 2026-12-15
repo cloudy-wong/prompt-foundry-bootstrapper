@@ -6,6 +6,8 @@
   "router": "ROUTER.md",
   "readme": "README.md",
   "readme_zh": "README.zh-CN.md",
+  "usage_guide": "USAGE.md",
+  "usage_guide_zh": "USAGE.zh-CN.md",
   "license": "MIT",
   "license_file": "LICENSE",
   "repository": "https://github.com/cloudy-wong/prompt-foundry-bootstrapper",

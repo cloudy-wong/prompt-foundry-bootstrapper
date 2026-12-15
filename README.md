@@ -11,6 +11,7 @@
   <a href="./checks/verify_b.py"><img src="https://img.shields.io/badge/Checks-deterministic-brightgreen?style=for-the-badge" alt="Deterministic checks"></a>
   <a href="./out/prompt-foundry/"><img src="https://img.shields.io/badge/Output-verified%20deliverables-blue?style=for-the-badge" alt="Verified deliverables"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT License"></a>
+  <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/releases"><img src="https://img.shields.io/badge/Release-v1.1.0-blue?style=for-the-badge" alt="Release v1.1.0"></a>
   <hr>
 </div>
 
@@ -53,6 +54,8 @@ cd prompt-foundry-bootstrapper
 3. B reads `AGENTS.md` and `INDEX.md` first, then loads the route, playbook, templates, and checks needed for your request.
 
 No manual file picking is required, and you do not have to pre-load the modules.
+
+For a full walkthrough using the included example deliverable, see [`USAGE.md`](./USAGE.md).
 
 ### Rebuild B from A
 
@@ -130,9 +133,27 @@ B does not force every request through the same heavy process. It routes work by
 
 The delivery playbooks cover `document`, `code`, `analysis` and `prompt-system`. Tasks that produce files get a run directory with `BRIEF.md`, deliverables, `manifest.json`, `EVAL.md` and `STATE.md`.
 
-One complete example run is included at [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/). It is a FOUNDRY-route deliverable produced by B, not part of the bootstrapper kit itself.
-
 If the target Harness supports the Agent Skills open standard, B can be wrapped with an extremely thin `SKILL.md` that points to `INDEX.md`. It is an optional adaptor, not a replacement for `AGENTS.md`.
+
+## 🚀 Usage Example
+
+A complete walkthrough is in [`USAGE.md`](./USAGE.md). It uses the deliverable included at [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) as the reference output.
+
+The short path:
+
+1. Open [`out/prompt-foundry/`](./out/prompt-foundry/) in a Harness session and send a one-sentence request. B writes the result to `foundry-run/<slug>/` with `BRIEF.md`, `EVAL.md`, `manifest.json` and `STATE.md`.
+2. Inspect the included result. It is a DSH orchestration kit for a 12-stage game-production pipeline, not the finished game.
+3. Try its safe commands and prepare a run without calling a model:
+
+   ```bash
+   cd out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator
+   node orchestrator.mjs --help
+   node orchestrator.mjs doctor
+   node orchestrator.mjs init --run runs/shenzhen-ai-capital
+   node orchestrator.mjs next --run runs/shenzhen-ai-capital
+   ```
+
+`next` prints the task prompt and a startup line for a new top-level DSH session. `run` executes those sessions automatically but spends real model usage; without headless credentials, stay in manual mode (`next` → new session → `gate`). A and B are harness-neutral; the included example is DSH-specific. `doctor` may exit non-zero when automatic mode is unavailable; that is information, not a failed installation.
 
 ## 🗂 Repository Layout
 
@@ -142,6 +163,8 @@ If the target Harness supports the Agent Skills open standard, B can be wrapped 
 ├── ROUTER.md                  Stage → files to load; no eager loading
 ├── README.md                  English README (this file)
 ├── README.zh-CN.md            简体中文 README
+├── USAGE.md                   Step-by-step usage with the included example
+├── USAGE.zh-CN.md             使用说明（中文）
 ├── LICENSE                    MIT License
 ├── .gitignore                 Ignores local runtime state, Python caches and secrets
 ├── DESIGN.md                  Design rationale, trade-offs and sources
@@ -193,6 +216,7 @@ The checker verifies the package's declared files, T-id coverage, placeholders a
 | [`DESIGN.md`](./DESIGN.md) | Why the kit is structured this way, and which engineering patterns it accepts or rejects |
 | [`seed/INDEX.md`](./seed/INDEX.md) | The seed loading map and the 22-paper corpus layout |
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | How to start B from a user's perspective |
+| [`USAGE.md`](./USAGE.md) | A full walkthrough using the included example deliverable |
 | [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | A complete FOUNDRY-route example produced by B |
 | [`LICENSE`](./LICENSE) | MIT license terms |
 | [`manifest.json`](./manifest.json) | The machine-readable companion manifest for A |

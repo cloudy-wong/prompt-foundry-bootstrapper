@@ -11,6 +11,7 @@
   <a href="./checks/verify_b.py"><img src="https://img.shields.io/badge/Checks-deterministic-brightgreen?style=for-the-badge" alt="确定性检查"></a>
   <a href="./out/prompt-foundry/"><img src="https://img.shields.io/badge/Output-verified%20deliverables-blue?style=for-the-badge" alt="经校验的交付物"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT 许可证"></a>
+  <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/releases"><img src="https://img.shields.io/badge/Release-v1.1.0-blue?style=for-the-badge" alt="v1.1.0 发布"></a>
   <hr>
 </div>
 
@@ -52,6 +53,8 @@ cd prompt-foundry-bootstrapper
 3. B 先读 `AGENTS.md` 与 `INDEX.md`，再按当前任务加载路由、playbook、模板与检查。
 
 不需要手工挑文件，也不用预先读完全部模块。
+
+以仓库里的示例交付物为参考的完整步骤，见 [`USAGE.zh-CN.md`](./USAGE.zh-CN.md)。
 
 ### 从 A 重新构建 B
 
@@ -129,9 +132,27 @@ B 不会把所有请求都塞进同一套重流程，而是按清晰度、风险
 
 交付类型 playbook 覆盖 `document`、`code`、`analysis` 与 `prompt-system`。会产出文件的任务会留下一个 run 目录，里面有 `BRIEF.md`、成品、`manifest.json`、`EVAL.md` 与 `STATE.md`。
 
-仓库里还附带一个完整的示例运行：[`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/)。它是由 B 产出的一个 FOUNDRY 路由交付物，不属于造厂套件本身。
-
 如果目标 Harness 支持 Agent Skills 开放标准，可以用一个极薄的 `SKILL.md` 指向 `INDEX.md` 作为适配器；它是可选项，不替代 `AGENTS.md`。
+
+## 🚀 使用示例
+
+完整步骤见 [`USAGE.zh-CN.md`](./USAGE.zh-CN.md)。它以仓库里附带的 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) 作为参考输出。
+
+最短路径：
+
+1. 在 Harness 中打开 [`out/prompt-foundry/`](./out/prompt-foundry/)，发送一句话需求。B 会把结果写到 `foundry-run/<slug>/`，里面有 `BRIEF.md`、`EVAL.md`、`manifest.json` 与 `STATE.md`。
+2. 查看仓库里这个已包含的结果。它是一套用于 12 阶段游戏生产流程的 DSH 编排套件，不是游戏成品。
+3. 先试不会调用模型的安全命令：
+
+   ```bash
+   cd out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator
+   node orchestrator.mjs --help
+   node orchestrator.mjs doctor
+   node orchestrator.mjs init --run runs/shenzhen-ai-capital
+   node orchestrator.mjs next --run runs/shenzhen-ai-capital
+   ```
+
+`next` 会打印任务书与一段新建顶层 DSH 会话时使用的启动语。`run` 会自动执行这些会话，但会消耗真实模型用量；没有 headless 凭据时，请走手动模式（`next` → 新会话 → `gate`）。A 与 B 本身是 Harness 中立的；这个示例面向 DSH。自动模式不可用时，`doctor` 可能以非 0 退出，这是环境提示，不代表安装失败。
 
 ## 🗂 目录结构
 
@@ -141,6 +162,8 @@ B 不会把所有请求都塞进同一套重流程，而是按清晰度、风险
 ├── ROUTER.md                  阶段 → 要加载的文件；禁止预读全部
 ├── README.md                  英文 README
 ├── README.zh-CN.md            简体中文 README（本文件）
+├── USAGE.md                   英文使用说明
+├── USAGE.zh-CN.md             使用说明（本文件）
 ├── LICENSE                    MIT 许可证
 ├── .gitignore                 忽略本地运行状态、Python 缓存与密钥
 ├── DESIGN.md                  设计取舍与来源
@@ -192,6 +215,7 @@ python3 checks/run_checks.py foundry-run/<slug>
 | [`DESIGN.md`](./DESIGN.md) | 为什么这样组织，以及采纳或拒绝了哪些工程模式 |
 | [`seed/INDEX.md`](./seed/INDEX.md) | seed 加载地图与 22 篇论文库的结构 |
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | 从使用者角度启动 B |
+| [`USAGE.zh-CN.md`](./USAGE.zh-CN.md) | 以仓库内示例交付物为参考的完整使用步骤 |
 | [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | 由 B 产出的一个完整 FOUNDRY 示例 |
 | [`LICENSE`](./LICENSE) | MIT 许可证条款 |
 | [`manifest.json`](./manifest.json) | A 的机器可读伴随清单 |

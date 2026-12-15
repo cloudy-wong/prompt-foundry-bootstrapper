@@ -1,0 +1,208 @@
+# 使用说明
+
+[English](./USAGE.md) · 简体中文 · [返回 README](./README.zh-CN.md)
+
+这份说明讲清楚 Prompt Foundry Bootstrapper（A）和它生成的 Prompt Foundry（B）怎么用，并以仓库中已经包含的输出 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) 作为具体示例。
+
+## 1. 先分清三层是什么
+
+```text
+A  Prompt Foundry Bootstrapper（本仓库）
+   └─ 运行一次 ──────────────────────────────► B  Prompt Foundry（out/prompt-foundry/）
+                                                   └─ 给一句话需求 ──► C  foundry-run/<slug>/ 里的交付物
+```
+
+| 层 | 位置 | 是什么 |
+|---|---|---|
+| **A** | 仓库根目录 | 薄入口、渐进式加载的工作区，用来构建 B。 |
+| **B** | [`out/prompt-foundry/`](./out/prompt-foundry/) | 提示词生产系统。给它一个需求，它产出真实的交付物。 |
+| **C** | `out/prompt-foundry/foundry-run/<slug>/` | B 产出的交付物，含契约、成品、清单与验证证据。 |
+
+仓库里附带的示例就是一个 **C**：
+
+```text
+out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/
+```
+
+它是在一次 FOUNDRY 路由中由 B 产出的完整 DSH 编排套件。它自己的文档把自己叫作“交付物B”，那是它所在任务里的叫法；按本仓库的 A → B → C 命名，它是一个 C 交付物，不是 Prompt Foundry 这个 B。
+
+**Harness 说明：** A 与 B 本身是 Harness 中立的。这个示例恰好以 DeepSeek Harness（DSH）为目标：它有自己的 Node.js 命令行工具，完整自动运行需要 DSH CLI 与 headless 模型凭据。你在别的 Harness 上用 B 不需要 DSH；这个示例可以当作一份完整的输出样例，也可以直接作为一个可运行的 DSH 套件使用。
+
+## 2. 直接使用 B
+
+这是最常见的起点。打开一个具备文件读写与命令执行能力的 Harness 会话。
+
+1. 克隆仓库；如果还没打开工作区，把 Harness 会话的工作目录设为 `out/prompt-foundry/`：
+
+   ```bash
+   git clone https://github.com/cloudy-wong/prompt-foundry-bootstrapper.git
+   cd prompt-foundry-bootstrapper/out/prompt-foundry
+   ```
+
+2. 发送需求：
+
+   ```text
+   按 AGENTS.md 执行：<你的一句话需求>
+   ```
+
+   需求可以用任何语言写。例如：
+
+   ```text
+   按 AGENTS.md 执行：把 inputs/sales.csv 做成 Q3 复盘，交付 report.md 和 3 张图，数字必须能复算。
+   ```
+
+3. B 先读 `AGENTS.md` 与 `INDEX.md`，选择路由（LITE / BUILD / FOUNDRY / META），再只加载当前需要的模块、playbook、模板与检查。
+
+4. 会产出文件的任务会在下面位置留下一个 run 目录：
+
+   ```text
+   out/prompt-foundry/foundry-run/<slug>/
+     BRIEF.md        需求、假设与验收测试（T1…）
+     <交付物>        报告、代码、分析、计划或其他被要求产出的文件
+     manifest.json   声明的文件、路由与任务专属检查
+     EVAL.md         验收测试对应的命令、退出码与证据
+     STATE.md        进度、决策与下一步
+   ```
+
+5. 在 `out/prompt-foundry/` 中运行 B 自带的确定性检查：
+
+   ```bash
+   python3 checks/run_checks.py foundry-run/<slug>
+   ```
+
+   它会检查声明的文件、T-id 覆盖、占位与 task_checks 声明。它**不能证明内容正确**；任务专属检查的真实命令与结果记录在 `EVAL.md`。
+
+仓库里附带的示例就是一次 FOUNDRY 路由的产出。它来自一个多轮需求：为多阶段游戏项目设计一套 DSH 编排系统。一条相近的一句话需求可以写成：
+
+```text
+按 AGENTS.md 执行：设计一个 DSH 编排系统：按阶段启动全新的顶层会话，从零生产单机像素游戏《模拟城市：深圳AI之都》（Windows / Android / Linux），并限制每个会话的 token、工具调用、时长和修复次数。
+```
+
+需要时 B 会提问；默认情况下它先按最合理假设推进，并把假设写进 `BRIEF.md`。
+
+## 3. 试用仓库里的示例
+
+示例位于 [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/)。它是一套 DSH 编排系统，用 12 个全新的顶层会话生产单机像素游戏《模拟城市：深圳AI之都》。它**不是**游戏成品，目录里没有游戏源码、APK 或 EXE。
+
+### 入口文件
+
+| 文件 | 用途 |
+|---|---|
+| [`README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | 概览、文件地图与设计边界 |
+| [`START-HERE.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/START-HERE.md) | 面向人的逐步上手说明 |
+| [`SKILL.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/SKILL.md) | DSH 技能入口 |
+| [`orchestrator.mjs`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/orchestrator.mjs) | 命令行工具：init / doctor / status / next / gate / run / unblock / install-skill |
+| [`BRIEF.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/BRIEF.md)、[`EVAL.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/EVAL.md)、[`REVIEW_REPORT.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/REVIEW_REPORT.md)、[`STATE.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/STATE.md) | 这次示例运行的契约、证据与审查记录 |
+
+### 运行要求
+
+- **Node.js ≥ 20** 与 npm，用于示例的命令行工具。套件本身没有 npm 依赖。
+- **DSH**，用于自动或手动执行示例的各个阶段。
+- **自动模式**还需要可解析的 DSH CLI 与 headless 模型凭据；没有这些条件时使用手动模式。
+- 后续的游戏生产阶段还需要浏览器/E2E 工具、Electron 打包环境以及 JDK/Android SDK；详见示例里的 `START-HERE.md`。
+
+### 先试这些不会启动模型的命令
+
+这些命令用于准备与查看流程，不会发起任何模型会话：
+
+```bash
+cd out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator
+node orchestrator.mjs --help
+node orchestrator.mjs doctor
+node orchestrator.mjs init --run runs/shenzhen-ai-capital
+node orchestrator.mjs status --run runs/shenzhen-ai-capital
+node orchestrator.mjs next --run runs/shenzhen-ai-capital
+```
+
+- `doctor` 检查 DSH CLI、凭据提示与打包工具。它不打印密钥值，也不调用模型。自动模式不可用时它可能以非 0 退出，这是正常提示：改用手动模式或补足环境。
+- `init` 创建一个独立的运行目录，包含工作区、种子与配置；默认不覆盖已有运行。
+- `next` 写出下一个阶段的任务书，并打印一段新建顶层 DSH 会话时可直接粘贴的启动语；它不执行任务。
+- `runs/` 是本地运行时目录，本仓库已通过 `.gitignore` 忽略。
+
+### 手动模式——不需要 headless 凭据
+
+1. 按上面的命令运行 `next`。
+2. 新建一个顶层 DSH 会话，工作目录设为 `next` 打印的路径。
+3. 粘贴它打印的启动语，等会话完成阶段任务后回到终端。
+4. 运行门禁：
+
+   ```bash
+   node orchestrator.mjs gate --run runs/shenzhen-ai-capital --stage 00-charter
+   node orchestrator.mjs status --run runs/shenzhen-ai-capital
+   ```
+
+5. 再运行 `next` 进入下一阶段。如果门禁失败，`next` 会生成修复任务书。
+
+手动模式无法实时强制单会话 token 上限，也无法拦截会话内子代理。需要硬性护栏时请使用自动模式；细节见示例里的 `docs/COST_CONTROL.md`。
+
+### 自动模式——会产生真实模型用量
+
+只有确认已具备 DSH CLI 与 headless 凭据，并接受模型用量成本时，才运行这一步。
+
+如果 DSH Desktop 已经配置了 OpenCode Go：
+
+```bash
+node orchestrator.mjs init --run runs/shenzhen-ai-capital --provider opencode-go
+node orchestrator.mjs doctor --run runs/shenzhen-ai-capital
+node orchestrator.mjs run --run runs/shenzhen-ai-capital
+```
+
+如果走通用的 headless / DeepSeek 路径，先把 `DEEPSEEK_API_KEY` 配到环境变量或 `$DSH_HOME/.env`，然后运行：
+
+```bash
+node orchestrator.mjs init --run runs/shenzhen-ai-capital
+node orchestrator.mjs run --run runs/shenzhen-ai-capital
+```
+
+`run` 会为每个阶段启动新的顶层 headless 会话，独立重跑阶段门禁，并在失败时开启修复会话。默认串行；`--jobs 2` 只并行同一并行组里互不依赖的阶段。默认全局上限为 24 个顶层会话、3,500,000 token；配置见 `config/orchestrator.config.json`。会话内子代理与 `workflow` 被刻意禁用。
+
+### 安装为 DSH 技能（可选）
+
+```bash
+node orchestrator.mjs install-skill --scope project --project-root <你的项目根>
+```
+
+也可以用 `--scope user` 安装到用户级。安装后，新建 DSH 会话可用 `/shenzhen-ai-orchestrator` 或自然语言加载它。安装只会复制套件，不会修改 DSH profile，也不会调用模型。
+
+### 查看进度与恢复
+
+```bash
+node orchestrator.mjs status --run runs/shenzhen-ai-capital
+```
+
+运行记录保存在 run 目录里的 `state.json`、`reports/`、`handoffs/`、`gates/`、`logs/` 与 `prompts/`。如果某个阶段 blocked，先看状态与门禁证据，修好环境或任务契约后再执行：
+
+```bash
+node orchestrator.mjs unblock --run runs/shenzhen-ai-capital --stage <阶段 id>
+node orchestrator.mjs run --run runs/shenzhen-ai-capital --stage <阶段 id>
+```
+
+不要为了通过门禁而降低验收标准或盲目提高限额。
+
+### 对示例做自测
+
+```bash
+node --test --test-concurrency=1 tests/
+node checks/check-kit.mjs
+```
+
+这些测试使用假 DSH 运行器，不调用模型。示例的 `EVAL.md` 与 `REVIEW_REPORT.md` 记录了完整证据与已知限制。仓库刻意不包含完整的游戏生产结果；运行完整流程会消耗模型用量，并把游戏项目写到运行目录的工作区中。
+
+## 4. 验证本仓库
+
+在仓库根目录运行：
+
+```bash
+python3 checks/verify_a.py
+python3 checks/verify_b.py out/prompt-foundry
+```
+
+两个检查都应退出 0；它们需要 Python 3.9+，只用标准库。`verify_a.py` 检查造厂工作区；`verify_b.py` 检查生成的 B 的结构、渐进式披露与继承性，并用有效/无效夹具检验 B 自带的检查器。它们能证明与不能证明什么，见 [README.zh-CN.md](./README.zh-CN.md) 的验证章节。
+
+## 5. 边界与下一步
+
+- B 不保证产出的内容天然正确。它的检查是机械检查；语义质量仍需要独立验证和你的验收。
+- 仓库里的示例是一个面向 DSH 的交付物。它的完整游戏生产流程没有在本仓库里端到端执行过；已记录的是套件自身的测试与环境探测。
+- 要从 A 重新构建 B，请按根目录 [README.zh-CN.md](./README.zh-CN.md) 的快速开始，在 Harness 会话中运行 A。
+- 如果单独分发 B 或示例，请同时附带根目录的 [`LICENSE`](./LICENSE)。本仓库采用 MIT 许可证。
+- 问题与建议：[提交 Issue](https://github.com/cloudy-wong/prompt-foundry-bootstrapper/issues)。

@@ -1,6 +1,9 @@
 # Local runtime state and verification evidence produced by A
 /work/
 
+# Runtime directories produced by the included example
+runs/
+
 # Python
 __pycache__/
 *.py[cod]
