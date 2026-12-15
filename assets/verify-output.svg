@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#08101D"/>
+    <stop offset="0.55" stop-color="#0B1525"/>
+    <stop offset="1" stop-color="#0F1C31"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#35BED8" stop-opacity="0.16"/>
+    <stop offset="0.55" stop-color="#2A7FA6" stop-opacity="0.06"/>
+    <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glowGreen" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#5BE39A" stop-opacity="0.08"/>
+    <stop offset="1" stop-color="#5BE39A" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#8FB6D9" stroke-opacity="0.055" stroke-width="1"/>
+  </pattern>
+  <filter id="winShadow" x="-15%" y="-15%" width="130%" height="140%">
+    <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#000000" flood-opacity="0.45"/>
+  </filter>
+  <linearGradient id="win" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0E1726"/>
+    <stop offset="1" stop-color="#070C14"/>
+  </linearGradient>
+</defs>
+
+<rect width="1600" height="900" fill="url(#bg)"/>
+<rect width="1600" height="900" fill="url(#grid)"/>
+<circle cx="800" cy="520" r="520" fill="url(#glow)"/>
+<circle cx="300" cy="700" r="320" fill="url(#glowGreen)"/>
+
+<g font-family="Inter, 'Source Han Sans CN', sans-serif">
+  <text x="80" y="80" font-size="17" font-weight="700" letter-spacing="3.2" fill="#69D9E8">REPRODUCIBLE BY DESIGN</text>
+  <text x="80" y="146" font-size="56" font-weight="700" fill="#F4F1E8">Deterministic checks</text>
+  <text x="80" y="196" font-size="27" font-weight="400" fill="#AEBBD0">结构、清单、占位与夹具由脚本判定；退出码是硬边界</text>
+</g>
+
+<!-- terminal window -->
+<rect x="80" y="250" width="1440" height="500" rx="18" fill="url(#win)" stroke="#8FB6D9" stroke-opacity="0.18" filter="url(#winShadow)"/>
+<line x1="80" y1="306" x2="1520" y2="306" stroke="#ffffff" stroke-opacity="0.08"/>
+<g>
+  <circle cx="116" cy="278" r="6" fill="#F46D6D" fill-opacity="0.85"/>
+  <circle cx="138" cy="278" r="6" fill="#F4B860" fill-opacity="0.85"/>
+  <circle cx="160" cy="278" r="6" fill="#5BE39A" fill-opacity="0.85"/>
+</g>
+<g font-family="'Sarasa Mono SC', 'DejaVu Sans Mono', monospace" font-size="16" fill="#8295AD">
+  <text x="192" y="284">prompt-foundry-bootstrapper — verify</text>
+  <text x="1484" y="284" text-anchor="end">output excerpt</text>
+</g>
+
+<g font-family="'Sarasa Mono SC', 'DejaVu Sans Mono', monospace" font-size="20" xml:space="preserve">
+
+  <text x="112" y="350"><tspan fill="#69D9E8">$</tspan><tspan fill="#F4F1E8"> python3 checks/verify_a.py</tspan></text>
+  <text x="112" y="382" fill="#5BE39A" font-weight="700">PASS /home/Cloudy/Desktop/prompt-foundry-bootstrapper</text>
+  <text x="112" y="414" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    A01 必需文件齐全: all present</text>
+  <text x="112" y="446" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    A03 入口/路由预算: AGENTS=1222/2500, ROUTER=1985/3500, combined=3207/5000</text>
+  <text x="112" y="478" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    A08 论文清单 22 篇: 22 entries</text>
+  <text x="112" y="510" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    A14 A manifest 完整: valid</text>
+  <text x="112" y="574"><tspan fill="#69D9E8">$</tspan><tspan fill="#F4F1E8"> python3 checks/verify_b.py out/prompt-foundry</tspan></text>
+  <text x="112" y="606" fill="#5BE39A" font-weight="700">PASS /home/Cloudy/Desktop/prompt-foundry-bootstrapper/out/prompt-foundry</text>
+  <text x="112" y="638" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    B01 必需文件齐全: all required files exist</text>
+  <text x="112" y="670" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    B04 入口/索引预算: AGENTS=896/2500, INDEX=2123/3500, combined=3019/5000</text>
+  <text x="112" y="702" fill="#C5D0DF">  <tspan fill="#5BE39A">ok</tspan>    K01 run_checks.py 可运行并通过有效/无效 fixture: valid fixture passed; invalid fixture failed with an explanation</text>
+</g>
+
+<g font-family="Inter, 'Source Han Sans CN', sans-serif">
+  <text x="80" y="852" font-size="18" fill="#8295AD">github.com/cloudy-wong/prompt-foundry-bootstrapper</text>
+  <text x="1520" y="852" text-anchor="end" font-size="18" fill="#8295AD">Exit code 0 · Python 3.9+ · standard library only</text>
+</g>
+</svg>

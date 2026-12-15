@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#08101D"/>
+    <stop offset="0.55" stop-color="#0B1525"/>
+    <stop offset="1" stop-color="#0F1C31"/>
+  </linearGradient>
+  <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.065"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0.025"/>
+  </linearGradient>
+  <linearGradient id="cardB" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#7EE7F5" stop-opacity="0.10"/>
+    <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.045"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#35BED8" stop-opacity="0.20"/>
+    <stop offset="0.55" stop-color="#2A7FA6" stop-opacity="0.07"/>
+    <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#F4B860" stop-opacity="0.10"/>
+    <stop offset="1" stop-color="#F4B860" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glowC" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#5BE39A" stop-opacity="0.09"/>
+    <stop offset="1" stop-color="#5BE39A" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#8FB6D9" stroke-opacity="0.055" stroke-width="1"/>
+  </pattern>
+  <filter id="cardShadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.35"/>
+  </filter>
+  <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.28"/>
+  </filter>
+  <marker id="arrowCyan" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+    <path d="M 1 1 L 11 6 L 1 11 Z" fill="#69D9E8"/>
+  </marker>
+  <marker id="arrowGreen" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+    <path d="M 1 1 L 11 6 L 1 11 Z" fill="#66E3A1"/>
+  </marker>
+</defs>
+
+<rect width="1600" height="900" fill="url(#bg)"/>
+<rect width="1600" height="900" fill="url(#grid)"/>
+<circle cx="800" cy="520" r="420" fill="url(#glow)"/>
+<circle cx="240" cy="520" r="260" fill="url(#glowA)"/>
+<circle cx="1360" cy="520" r="240" fill="url(#glowC)"/>
+
+<!-- header -->
+<g font-family="Inter, 'Source Han Sans CN', sans-serif">
+  <text x="80" y="80" font-size="17" font-weight="700" letter-spacing="3.2" fill="#69D9E8">PROGRESSIVE WORKSPACE</text>
+  <text x="80" y="146" font-size="56" font-weight="700" fill="#F4F1E8">Prompt Foundry Bootstrapper</text>
+  <text x="80" y="196" font-size="27" font-weight="400" fill="#AEBBD0">用一个渐进式工作区，造出可验证的提示词生产系统</text>
+</g>
+
+<!-- cards -->
+<g font-family="Inter, 'Source Han Sans CN', sans-serif">
+  <!-- A card -->
+  <rect x="80" y="340" width="320" height="360" rx="24" fill="url(#card)" stroke="#F4B860" stroke-opacity="0.28" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <circle cx="118" cy="382" r="26" fill="#F4B860" fill-opacity="0.16" stroke="#F4B860" stroke-opacity="0.55"/>
+  <text x="118" y="390" text-anchor="middle" font-size="26" font-weight="700" fill="#F4B860">A</text>
+  <text x="160" y="392" font-size="28" font-weight="700" fill="#F4F1E8">Bootstrapper</text>
+  <line x1="110" y1="426" x2="370" y2="426" stroke="#ffffff" stroke-opacity="0.10"/>
+  <text x="110" y="470" font-size="19" fill="#C5D0DF">你给 Harness 一个启动指令</text>
+  <text x="110" y="512" font-size="19" font-weight="600" fill="#F4F1E8">路由 → 构建</text>
+  <text x="110" y="544" font-size="19" font-weight="600" fill="#F4F1E8">校验 → 交接</text>
+  <rect x="110" y="608" width="200" height="36" rx="18" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
+  <text x="210" y="632" text-anchor="middle" font-size="16" fill="#AEBBD0">薄入口 · 按需加载</text>
+
+  <!-- B card -->
+  <rect x="550" y="290" width="500" height="460" rx="28" fill="url(#cardB)" stroke="#69D9E8" stroke-opacity="0.42" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <circle cx="594" cy="354" r="28" fill="#69D9E8" fill-opacity="0.16" stroke="#69D9E8" stroke-opacity="0.60"/>
+  <text x="594" y="363" text-anchor="middle" font-size="27" font-weight="700" fill="#69D9E8">B</text>
+  <text x="638" y="352" font-size="32" font-weight="700" fill="#F4F1E8">Prompt Foundry</text>
+  <text x="638" y="380" font-family="'DejaVu Sans Mono', monospace" font-size="16" fill="#8295AD">out/prompt-foundry/</text>
+  <line x1="580" y1="420" x2="1020" y2="420" stroke="#ffffff" stroke-opacity="0.10"/>
+  <text x="580" y="464" font-size="20" fill="#C5D0DF">给一句话、清晰需求或复杂背景</text>
+  <!-- route chips -->
+  <g font-size="17" font-weight="600">
+    <rect x="580" y="488" width="78" height="38" rx="19" fill="#69D9E8" fill-opacity="0.09" stroke="#69D9E8" stroke-opacity="0.28"/>
+    <text x="619" y="513" text-anchor="middle" fill="#A7E9F3">LITE</text>
+    <rect x="668" y="488" width="88" height="38" rx="19" fill="#69D9E8" fill-opacity="0.09" stroke="#69D9E8" stroke-opacity="0.28"/>
+    <text x="712" y="513" text-anchor="middle" fill="#A7E9F3">BUILD</text>
+    <rect x="766" y="488" width="110" height="38" rx="19" fill="#69D9E8" fill-opacity="0.09" stroke="#69D9E8" stroke-opacity="0.28"/>
+    <text x="821" y="513" text-anchor="middle" fill="#A7E9F3">FOUNDRY</text>
+    <rect x="886" y="488" width="82" height="38" rx="19" fill="#69D9E8" fill-opacity="0.09" stroke="#69D9E8" stroke-opacity="0.28"/>
+    <text x="927" y="513" text-anchor="middle" fill="#A7E9F3">META</text>
+  </g>
+  <text x="580" y="580" font-size="19" fill="#C5D0DF">只加载需要的模块，产出真实交付物</text>
+  <text x="580" y="618" font-size="19" fill="#C5D0DF">确定性检查 · 独立验证 · 有界修补</text>
+  <text x="580" y="690" font-family="'DejaVu Sans Mono', monospace" font-size="15" fill="#8295AD">checks/run_checks.py + task checks</text>
+
+  <!-- C card -->
+  <rect x="1200" y="340" width="320" height="360" rx="24" fill="url(#card)" stroke="#5BE39A" stroke-opacity="0.30" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <circle cx="1238" cy="382" r="26" fill="#5BE39A" fill-opacity="0.16" stroke="#5BE39A" stroke-opacity="0.55"/>
+  <text x="1238" y="390" text-anchor="middle" font-size="26" font-weight="700" fill="#5BE39A">C</text>
+  <text x="1280" y="392" font-size="28" font-weight="700" fill="#F4F1E8">Deliverable</text>
+  <line x1="1230" y1="426" x2="1490" y2="426" stroke="#ffffff" stroke-opacity="0.10"/>
+  <text x="1230" y="472" font-size="19" fill="#C5D0DF">报告 / 代码 / 分析</text>
+  <text x="1230" y="504" font-size="19" fill="#C5D0DF">计划 / 提示词系统</text>
+  <g filter="url(#softShadow)">
+    <circle cx="1244" cy="560" r="15" fill="#5BE39A" fill-opacity="0.18" stroke="#5BE39A" stroke-opacity="0.65"/>
+    <path d="M 1237 560 L 1243 566 L 1252 554" fill="none" stroke="#5BE39A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="1270" y="566" font-size="19" font-weight="600" fill="#BDF3D5">已验证，附证据</text>
+  <text x="1230" y="638" font-family="'DejaVu Sans Mono', monospace" font-size="15" fill="#8295AD">BRIEF · EVAL · manifest</text>
+</g>
+
+<!-- arrows -->
+<g font-family="Inter, 'Source Han Sans CN', sans-serif">
+  <path d="M 405 520 L 540 520" fill="none" stroke="#69D9E8" stroke-opacity="0.75" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <text x="472" y="500" text-anchor="middle" font-size="18" fill="#AEBBD0">运行一次</text>
+  <path d="M 1055 520 L 1190 520" fill="none" stroke="#66E3A1" stroke-opacity="0.75" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+  <text x="1122" y="500" text-anchor="middle" font-size="18" fill="#AEBBD0">一句话需求</text>
+</g>
+
+<!-- footer -->
+<g font-family="Inter, 'Source Han Sans CN', sans-serif">
+  <text x="80" y="852" font-size="18" fill="#8295AD">github.com/cloudy-wong/prompt-foundry-bootstrapper</text>
+  <text x="1520" y="852" text-anchor="end" font-size="18" fill="#8295AD">Deterministic checks · Independent verification · MIT</text>
+</g>
+</svg>
