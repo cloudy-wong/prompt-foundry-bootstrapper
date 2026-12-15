@@ -1,0 +1,23 @@
+# Local runtime state and verification evidence produced by A
+/work/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+.dsh/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,14 @@
+{
+  "name": "{{系统名}}",
+  "version": "{{版本}}",
+  "entry": "AGENTS.md",
+  "index": "INDEX.md",
+  "files": [
+    "AGENTS.md",
+    "INDEX.md",
+    "README.md"
+  ],
+  "checks": [
+    "python checks/run_checks.py --help"
+  ]
+}

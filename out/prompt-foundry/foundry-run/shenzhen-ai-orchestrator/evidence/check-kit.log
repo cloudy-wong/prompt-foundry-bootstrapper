@@ -1,0 +1,133 @@
+== 交付物B · check-kit ==
+PASS  必需文件：BRIEF.md  — 11296 字节
+PASS  必需文件：EVAL.md  — 28451 字节
+PASS  必需文件：STATE.md  — 7117 字节
+PASS  必需文件：manifest.json  — 3009 字节
+PASS  必需文件：SKILL.md  — 6415 字节
+PASS  必需文件：INDEX.md  — 3950 字节
+PASS  必需文件：START-HERE.md  — 10429 字节
+PASS  必需文件：README.md  — 7450 字节
+PASS  必需文件：REVIEW_REPORT.md  — 31893 字节
+PASS  必需文件：orchestrator.mjs  — 28859 字节
+PASS  必需文件：config/orchestrator.config.json  — 778 字节
+PASS  必需文件：orchestration/stages.json  — 12656 字节
+PASS  必需文件：orchestration/prompts/_protocol.md  — 6232 字节
+PASS  必需文件：config/providers/opencode-go.json  — 182 字节
+PASS  必需文件：config/providers/opencode-go.headless.patch.yml  — 1399 字节
+PASS  必需文件：seed/PRODUCT_BRIEF.md  — 7237 字节
+PASS  必需文件：seed/GAMEPLAY_SPEC.md  — 16481 字节
+PASS  必需文件：seed/ART_DIRECTION.md  — 11032 字节
+PASS  必需文件：seed/TECH_AND_ACCEPTANCE.md  — 9537 字节
+PASS  必需文件：checks/verify-delivery.mjs  — 14421 字节
+PASS  必需文件：checks/check-kit.mjs  — 9378 字节
+PASS  必需文件：tests/fake-dsh.mjs  — 11266 字节
+PASS  必需文件：tests/helpers.mjs  — 13490 字节
+PASS  必需文件：tests/orchestrator.test.mjs  — 22813 字节
+PASS  必需文件：tests/kit.test.mjs  — 16391 字节
+PASS  必需文件：docs/DESIGN_DECISIONS.md  — 10972 字节
+PASS  必需文件：docs/DSH_MECHANISMS.md  — 12420 字节
+PASS  必需文件：docs/COST_CONTROL.md  — 7789 字节
+PASS  必需文件：docs/RUNBOOK.md  — 12677 字节
+PASS  必需文件：templates/REPORT_TEMPLATE.md  — 1228 字节
+PASS  必需文件：templates/HANDOFF_EXAMPLE.json  — 1154 字节
+PASS  必需文件：examples/README.md  — 1445 字节
+PASS  SKILL.md frontmatter 含 name=shenzhen-ai-orchestrator
+PASS  SKILL.md description 存在且长度合理
+PASS  stages.json 结构/依赖/环检测通过
+PASS  阶段数量为 12  — 实际 12
+PASS  默认只有 qa 并行组
+PASS  阶段表不提供任何子代理放开字段
+PASS  守卫硬禁止会话内子代理（不会因参数/配置放开）
+PASS  90-final-verify 只读且为最终验收
+PASS  95-delivery 依赖 90 并调用 verify-delivery
+PASS  任务书存在：00-charter
+PASS  写范围非空：00-charter
+PASS  预算完整：00-charter
+PASS  任务书存在：10-foundation
+PASS  写范围非空：10-foundation
+PASS  预算完整：10-foundation
+PASS  任务书存在：20-simulation
+PASS  写范围非空：20-simulation
+PASS  预算完整：20-simulation
+PASS  任务书存在：30-art
+PASS  写范围非空：30-art
+PASS  预算完整：30-art
+PASS  任务书存在：40-gameplay-ui
+PASS  写范围非空：40-gameplay-ui
+PASS  预算完整：40-gameplay-ui
+PASS  任务书存在：50-integration-content
+PASS  写范围非空：50-integration-content
+PASS  预算完整：50-integration-content
+PASS  任务书存在：60a-functional-qa
+PASS  写范围非空：60a-functional-qa
+PASS  预算完整：60a-functional-qa
+PASS  resetOnAttempt 位于写范围内：60a-functional-qa → .artifacts/qa-functional/
+PASS  任务书存在：60b-visual-ux-qa
+PASS  写范围非空：60b-visual-ux-qa
+PASS  预算完整：60b-visual-ux-qa
+PASS  resetOnAttempt 位于写范围内：60b-visual-ux-qa → .artifacts/qa-visual/
+PASS  任务书存在：70-remediation
+PASS  写范围非空：70-remediation
+PASS  预算完整：70-remediation
+PASS  resetOnAttempt 位于写范围内：70-remediation → docs/QA_RESPONSE.md
+PASS  任务书存在：80-platform-package
+PASS  写范围非空：80-platform-package
+PASS  预算完整：80-platform-package
+PASS  任务书存在：90-final-verify
+PASS  写范围非空：90-final-verify
+PASS  预算完整：90-final-verify
+PASS  resetOnAttempt 位于写范围内：90-final-verify → docs/VERIFICATION.md
+PASS  resetOnAttempt 位于写范围内：90-final-verify → .artifacts/verify/
+PASS  任务书存在：95-delivery
+PASS  写范围非空：95-delivery
+PASS  预算完整：95-delivery
+PASS  阶段 80 要求产物：release/ShenzhenAI-*-win-*.zip
+PASS  阶段 80 要求产物：release/ShenzhenAI-*-linux-*.tar.gz
+PASS  阶段 80 要求产物：release/ShenzhenAI-*-android.apk
+PASS  默认权限模式为 workspace-write
+PASS  默认审批策略为 never
+PASS  默认顶层会话上限 ≤ 24  — 24
+PASS  配置不提供子代理/workflow 放开开关
+PASS  默认串行（jobs=1）
+PASS  默认 prompt 上限 ≤ 30000
+PASS  默认检查的凭据引用是 DEEPSEEK_API_KEY
+PASS  opencode-go 预设使用 {kit} 的 --patch 并检查 OPENCODE_GO_API_KEY
+PASS  opencode-go overlay 启用凭据插件并设置 apiKeyEnv
+PASS  种子覆盖：星露谷
+PASS  种子覆盖：深圳
+PASS  种子覆盖：Windows
+PASS  种子覆盖：Android
+PASS  种子覆盖：Linux
+PASS  种子覆盖：城市大脑
+PASS  种子覆盖：CRITICAL_BLOCKERS: 0
+PASS  种子覆盖：17 类
+PASS  种子覆盖：12 项
+PASS  种子覆盖：12 个
+PASS  种子覆盖：5 位
+PASS  种子覆盖：10 个主线任务
+PASS  种子覆盖：6 个区县
+PASS  种子覆盖：钓鱼
+PASS  种子覆盖：独立 QA
+PASS  种子覆盖：release/ShenzhenAI-1.0.0-win-x64.zip
+PASS  种子覆盖：release/ShenzhenAI-1.0.0-linux-x64.tar.gz
+PASS  种子覆盖：release/ShenzhenAI-1.0.0-android.apk
+PASS  协议/任务书覆盖：顶层会话
+PASS  协议/任务书覆盖：VERDICT: PASS
+PASS  协议/任务书覆盖：子代理
+PASS  协议/任务书覆盖：workflow
+PASS  协议/任务书覆盖：token
+PASS  协议/任务书覆盖：修复
+PASS  协议/任务书覆盖：并行
+PASS  协议/任务书覆盖：写范围
+PASS  协议/任务书覆盖：不得
+PASS  游戏最终校验脚本含真实归档/哈希/截图检查
+PASS  manifest.route=FOUNDRY
+PASS  manifest.task_checks 至少 1 条
+PASS  task_check 声明完整：交付物B 编排器自测（假 DSH 全流程/守卫/手动/返工）
+PASS  task_check 声明完整：交付物B 套件结构检查
+PASS  task_check 脚本存在：checks/check-kit.mjs
+PASS  套件内没有伪装成游戏产物的二进制（apk/exe/msi/appimage/dmg）
+PASS  orchestrator --help 可用
+PASS  verify-delivery --help 可用
+
+130/130 项通过；0 项失败。

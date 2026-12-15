@@ -1,0 +1,34 @@
+{
+  "name": "prompt-foundry",
+  "version": "1.0.0",
+  "entry": "AGENTS.md",
+  "index": "INDEX.md",
+  "description": "自包含的渐进式提示词生产系统：薄入口 + 路由索引 + 阶段模块 + 交付类型 playbook + 确定性检查脚本 + 文件状态。",
+  "files": [
+    "AGENTS.md",
+    "INDEX.md",
+    "README.md",
+    "CASES.md",
+    "manifest.json",
+    "modules/00-intent.md",
+    "modules/10-contract.md",
+    "modules/20-plan.md",
+    "modules/30-produce.md",
+    "modules/40-verify.md",
+    "modules/50-repair.md",
+    "modules/60-package.md",
+    "modules/70-memory.md",
+    "playbooks/document.md",
+    "playbooks/code.md",
+    "playbooks/analysis.md",
+    "playbooks/prompt-system.md",
+    "references/paper-methods.md",
+    "templates/BRIEF.md",
+    "templates/EVAL.md",
+    "checks/run_checks.py"
+  ],
+  "checks": [
+    "python checks/run_checks.py --help",
+    "python checks/run_checks.py foundry-run/<slug>"
+  ]
+}

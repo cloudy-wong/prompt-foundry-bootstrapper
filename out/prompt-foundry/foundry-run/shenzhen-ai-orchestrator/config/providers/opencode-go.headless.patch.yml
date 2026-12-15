@@ -1,0 +1,37 @@
+# DSH headless overlay for the existing OpenCode Go configuration.
+#
+# Why this exists:
+# - The shipped headless profile disables the credentials plugin and defaults
+#   to deepseek-official, so it cannot use the OpenCode Go credential that the
+#   Desktop profile already saved (OPENCODE_GO_API_KEY).
+# - This overlay re-enables the file-backed credential store, defines the same
+#   opencode-go provider/model as the Desktop profile, and points apiKeyEnv at
+#   that stored reference. No secret is written into this file, and the DSH
+#   Desktop/headless profiles are not modified; DSH applies this file only when
+#   B passes it with --patch.
+#
+# If you want another OpenCode Go model, change model below and add its id to
+# the provider's models list (keep apiKeyEnv: OPENCODE_GO_API_KEY).
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: opencode-go
+    model: deepseek-v4.1-flash
+    reasoningEffort: high
+- id: credentials
+  name: "@deepseek-ai/dsh-credentials-local"
+  disabled: false
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      opencode-go:
+        apiKeyEnv: OPENCODE_GO_API_KEY
+        models:
+          - id: deepseek-v4.1-flash
+            name: DeepSeek V4.1 Flash 1017
+            contextWindow: 1000000
+            maxTokens: 384000
+            input:
+              - text
+              - image

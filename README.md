@@ -1,0 +1,245 @@
+<a name="readme-top"></a>
+
+<div align="center">
+  <h1>Prompt Foundry Bootstrapper</h1>
+  <p><strong>A bootstrapper that turns a progressive workspace into a verified prompt-production system.</strong></p>
+  <p>
+    <a href="./README.zh-CN.md">简体中文</a> · <strong>English</strong>
+  </p>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.9+">
+  <a href="./DESIGN.md"><img src="https://img.shields.io/badge/Architecture-progressive%20disclosure-6f42c1?style=for-the-badge" alt="Progressive disclosure"></a>
+  <a href="./checks/verify_b.py"><img src="https://img.shields.io/badge/Checks-deterministic-brightgreen?style=for-the-badge" alt="Deterministic checks"></a>
+  <a href="./out/prompt-foundry/"><img src="https://img.shields.io/badge/Output-verified%20deliverables-blue?style=for-the-badge" alt="Verified deliverables"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT License"></a>
+  <hr>
+</div>
+
+Prompt Foundry Bootstrapper (**A**) is a self-contained, progressively loaded workspace for an AI Harness. Run it once and it builds **Prompt Foundry (B)** in [`out/prompt-foundry/`](./out/prompt-foundry/). B is a reusable prompt-production system: give it a sentence, a clear request, or a complex brief, and it routes the work, loads only the modules it needs, produces a real deliverable, and verifies it with deterministic checks.
+
+```text
+You brief the Harness
+        │   A: route → build → verify → hand off
+        ▼
+B: Prompt Foundry  (out/prompt-foundry/)
+        │   one sentence, a clear request, or a complex brief
+        ▼
+C: report / code / analysis / plan / prompt system / …
+```
+
+A does not solve your one-off task itself, and it is not a single prompt. Its success criterion is concrete: **after one run, `out/prompt-foundry/` contains a B that the next Harness session can use directly.**
+
+> [!IMPORTANT]
+> A is deliberately thin. `AGENTS.md` is the entry point, `ROUTER.md` is the loading map, and everything else is loaded only when the current stage needs it. During execution, A writes only to `out/` and `work/`; the builder kit (`AGENTS.md`, `ROUTER.md`, `modules/`, `seed/`, `templates/`, `checks/`, `DESIGN.md`) is read-only.
+
+## ⚡ Quick Start
+
+### Get the code
+
+```bash
+git clone https://github.com/cloudy-wong/prompt-foundry-bootstrapper.git
+cd prompt-foundry-bootstrapper
+```
+
+### Use the generated B
+
+1. Open [`out/prompt-foundry/`](./out/prompt-foundry/) as the working directory of a Harness session.
+2. Send:
+
+   ```text
+   按 AGENTS.md 执行：<your one-sentence request>
+   ```
+
+   The prompt is in Chinese because the workspace documents are in Chinese; requests can be written in any language.
+3. B reads `AGENTS.md` and `INDEX.md` first, then loads the route, playbook, templates, and checks needed for your request.
+
+No manual file picking is required, and you do not have to pre-load the modules.
+
+### Rebuild B from A
+
+1. Open the repository root as the working directory of a Harness session.
+2. Send:
+
+   ```text
+   按 AGENTS.md 执行：生产 Prompt Foundry。
+   ```
+
+3. A reads `ROUTER.md` and works through its stages. It writes B to `out/prompt-foundry/` and records state and verification evidence under `work/`.
+4. Verify the result:
+
+   ```bash
+   python3 checks/verify_a.py
+   python3 checks/verify_b.py out/prompt-foundry
+   ```
+
+   Both checks exit `0` when they pass. Do not treat B as handed off until the checks triggered by the current stage actually pass.
+
+### Requirements
+
+| Requirement | Details |
+|---|---|
+| Harness | File read/write and command execution. The current implementation uses DSH. |
+| Python | 3.9+ for the deterministic checks; standard library only, no `pip install` needed. |
+| Network | Not required for the checks. |
+
+### Inputs
+
+| Input | Default | Purpose |
+|---|---|---|
+| `{target_path}` | `out/prompt-foundry/` | Where B is generated. |
+| `{extra_brief}` | Seed contract | Optional owner requirements. It can tune B, but must not weaken the B contract. |
+
+## 🧭 How A Works
+
+A runs as an explicit stage pipeline. The router decides what to load from the current stage; the state file records what has already happened.
+
+| Stage | Trigger | Loads | Produces |
+|---|---|---|---|
+| Bootstrap | Start of a run | `modules/00-builder-contract.md`, `seed/00-nested-goal.md` | `work/STATE.md`, confirmed boundaries |
+| Design B | Ready to generate the workspace | `modules/10-build-b.md`, `seed/01-b-contract.md`, `seed/02-architecture.md` | Blueprint and a B skeleton |
+| Build | Writing modules, playbooks, references, checks | The triggered modules, seeds and `templates/` | `out/prompt-foundry/` |
+| Verify & repair | B files are in place | `modules/20-verify-repair.md`, `checks/verify_b.py` | `work/verify.json`, `work/SMOKE.md`; minimal fixes when needed |
+| Hand off | Checks pass or a stop condition is reached | `modules/30-handoff.md` | File tree, check results, one-line start command, remaining risks |
+
+If a run is interrupted, the next session resumes from `work/STATE.md` instead of starting over. The full routing table is in [`ROUTER.md`](./ROUTER.md).
+
+## 🧱 What B Inherits
+
+B is not a bundled copy of A's prose. It is a new, portable workspace that inherits the same operating principles:
+
+- **Thin entry + explicit routing.** `AGENTS.md` holds identity, boundaries and completion criteria; `INDEX.md` maps triggers to modules.
+- **Progressive disclosure.** Only the current route, playbook and references are loaded. The 22-paper library is read on demand.
+- **Contract before generation.** File-producing tasks start with `BRIEF.md` and acceptance tests (`T1…`). Complex tasks keep genuinely different candidates and select against acceptance items.
+- **Deterministic checks.** `checks/run_checks.py` validates package structure, manifest entries, T-id coverage and placeholders. Task-specific calculations and tests are declared and recorded, not left to the model's opinion.
+- **Independent verification and bounded repair.** A verifier that is not the author looks for counter-evidence. Failures produce small feedback, one local fix at a time, with a stop rule after a limited number of rounds.
+- **Single writer, limited subagents.** The main thread owns final writes and synthesis; subagents are used for independent research, read-only review or verification.
+- **File-based state.** Progress, decisions, failures and next steps live in `foundry-run/<slug>/STATE.md`, so runs can resume.
+- **Guardrails and human checkpoints.** Destructive actions, overwriting important files, spending, credentials and core-rule changes require explicit confirmation.
+
+B's own documentation is self-contained: it uses only paths under B's directory and can be moved without editing.
+
+## 📦 Working with B
+
+B does not force every request through the same heavy process. It routes work by clarity, risk and value:
+
+| Route | When it fits | Typical output |
+|---|---|---|
+| **LITE** | Clear, low-risk, single-step | Direct answer, rewrite, small edit |
+| **BUILD** | Clear request with a structured deliverable | Report, code change, analysis, plan |
+| **FOUNDRY** | Ambiguous, high-value, multi-constraint | Strategy, research-backed decision, complex artifact with candidates and verification |
+| **META** | Building or improving a prompt system | A modular workspace, not one giant prompt |
+
+The delivery playbooks cover `document`, `code`, `analysis` and `prompt-system`. Tasks that produce files get a run directory with `BRIEF.md`, deliverables, `manifest.json`, `EVAL.md` and `STATE.md`.
+
+One complete example run is included at [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/). It is a FOUNDRY-route deliverable produced by B, not part of the bootstrapper kit itself.
+
+If the target Harness supports the Agent Skills open standard, B can be wrapped with an extremely thin `SKILL.md` that points to `INDEX.md`. It is an optional adaptor, not a replacement for `AGENTS.md`.
+
+## 🗂 Repository Layout
+
+```text
+.
+├── AGENTS.md                  Thin entry: role, inputs, procedure, checks
+├── ROUTER.md                  Stage → files to load; no eager loading
+├── README.md                  English README (this file)
+├── README.zh-CN.md            简体中文 README
+├── LICENSE                    MIT License
+├── .gitignore                 Ignores local runtime state, Python caches and secrets
+├── DESIGN.md                  Design rationale, trade-offs and sources
+├── manifest.json              Machine-readable companion manifest for A
+├── modules/                   Builder stages (contract, build, verify, handoff, recovery)
+├── seed/                      B contract, architecture, acceptance, tests, paper synthesis
+│   └── sources/               Detailed notes for four groups of papers
+├── templates/                 B skeletons and the reference deterministic checker
+├── checks/
+│   ├── papers.json            22-paper coverage list
+│   ├── verify_a.py            Validates A's own structure and budgets
+│   └── verify_b.py            Validates B's structure and inherited behavior
+├── out/prompt-foundry/        Generated B (shipped snapshot) and one example run
+└── work/                      Local runtime state (gitignored, not shipped)
+```
+
+`out/` holds the generated B and the included example run; `work/` is local runtime state produced by A and excluded from version control. The kit does not depend on them being present beforehand.
+
+## ✅ Verification
+
+Run the checks from the repository root:
+
+```bash
+python3 checks/verify_a.py
+python3 checks/verify_b.py out/prompt-foundry
+```
+
+- [`checks/verify_a.py`](./checks/verify_a.py) checks A's required files, entry budgets, module headers, seed routing, paper count, placeholder residue, manifest and fixture behavior.
+- [`checks/verify_b.py`](./checks/verify_b.py) checks B's structure, progressive-disclosure constraints, required behaviors, paper coverage, self-containment and its own checker on valid/invalid fixtures.
+
+Both scripts also accept `--json` for machine-readable output.
+
+B ships its own checker:
+
+```bash
+cd out/prompt-foundry
+python3 checks/run_checks.py --help
+python3 checks/run_checks.py foundry-run/<slug>
+```
+
+The checker verifies the package's declared files, T-id coverage, placeholders and task-check declarations. It does **not** prove that the content is correct; semantic quality still depends on the run's independent verification, actual tool evidence and your acceptance. `EVAL.md` records the real commands and exit codes for task-specific checks.
+
+## 📖 Documentation
+
+| Read | Why |
+|---|---|
+| [`AGENTS.md`](./AGENTS.md) | The entry point and hard boundaries for running A |
+| [`ROUTER.md`](./ROUTER.md) | Which files to load at each stage |
+| [`DESIGN.md`](./DESIGN.md) | Why the kit is structured this way, and which engineering patterns it accepts or rejects |
+| [`seed/INDEX.md`](./seed/INDEX.md) | The seed loading map and the 22-paper corpus layout |
+| [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | How to start B from a user's perspective |
+| [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | A complete FOUNDRY-route example produced by B |
+| [`LICENSE`](./LICENSE) | MIT license terms |
+| [`manifest.json`](./manifest.json) | The machine-readable companion manifest for A |
+
+## 🧠 Design Notes
+
+The detailed reasoning is in [`DESIGN.md`](./DESIGN.md). The short version:
+
+1. **Workflow first.** Start from the lowest complexity that can satisfy the request; add candidates, independent verification or more agents only when the route justifies the cost.
+2. **Explicit control flow.** The router and state file make the current stage and next action inspectable.
+3. **Progressive disclosure.** Keep the resident context small; move procedures, references and templates behind triggers.
+4. **Determinism belongs to scripts.** File presence, manifests, placeholders, links, ids and reproducible numbers are checked by code, not by a model's confidence.
+5. **Contract before generation.** Acceptance tests and non-goals are written before the artifact where the route requires it.
+6. **Maker–checker separation.** The author is not the only verifier.
+7. **Bounded repair.** Small feedback, one local fix at a time, finite retries, an honest stop.
+8. **Single writer, shared context.** Default to one main thread for final synthesis; subagents do independent work that can be merged.
+9. **Guardrails and observability.** Preflight checks, confirmation gates, compressed errors and a minimal trace.
+
+A deliberately rejects always-on group chat, unbounded multi-agent debate, automatic long-term memory writes, and one-giant-prompt packaging as baselines.
+
+## 🤝 Contributing
+
+This repository is public. Bug reports, questions and focused improvements are welcome through [issues](https://github.com/cloudy-wong/prompt-foundry-bootstrapper/issues) and pull requests. The same operating rules apply to changes:
+
+1. Read `AGENTS.md`, `ROUTER.md` and the relevant module before editing.
+2. Preserve progressive disclosure. Do not fold modules, references or checks into the entry point or into a single prompt.
+3. If you change B's contract or structure, update `manifest.json`, the affected checks and the relevant documentation together.
+4. Run the checks that cover your change, and record actual results rather than expectations.
+5. Keep B's documentation self-contained: no references to `out/prompt-foundry/` or to the building process.
+6. Commit with a clear message. External contributions should use a fork and pull request; maintainers can push directly to `origin/main`.
+
+The read-only boundary applies during a run of A; maintainer changes to the kit happen between runs. For design changes, update `DESIGN.md` or explain the decision in the commit message. For runtime testing, add real inputs and record both the command and its exit code.
+
+## 📈 Project Status
+
+- A is a thin, routed workspace with deterministic checks for its own structure and for B's inheritance.
+- A generated B and one example run are available in [`out/prompt-foundry/`](./out/prompt-foundry/); B is designed to be moved and used independently.
+- Runtime state and verification evidence are written to `work/` and excluded from version control. Behavior cases such as LITE/BUILD/FOUNDRY/META remain a mix of completed logic walkthroughs and checks that still need end-to-end runs on real requests.
+- Next work: exercise B on more real tasks, tighten routing where evidence supports it, and keep paper references verified against their sources.
+
+## 📜 License
+
+Distributed under the [MIT License](./LICENSE). Copyright © 2026 cloudy-wong.
+
+## 🙏 Acknowledgements
+
+- The README's presentation and section flow are inspired by the [OpenHands README](https://github.com/cloudy-wong/OpenHands).
+- The design draws on public engineering work by Anthropic, Cognition, HumanLayer, OpenAI, Microsoft and Manus; the full list is in [`DESIGN.md`](./DESIGN.md).
+- The method library is built from 22 papers; see [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md), [`seed/sources/`](./seed/sources/) and [`out/prompt-foundry/references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md).
+- Thanks to everyone whose public work made the patterns in this kit testable.

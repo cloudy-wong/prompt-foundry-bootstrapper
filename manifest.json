@@ -1,0 +1,68 @@
+{
+  "name": "Prompt Foundry Bootstrapper",
+  "version": "1.1.0",
+  "kind": "builder-kit",
+  "entry": "AGENTS.md",
+  "router": "ROUTER.md",
+  "readme": "README.md",
+  "readme_zh": "README.zh-CN.md",
+  "license": "MIT",
+  "license_file": "LICENSE",
+  "repository": "https://github.com/cloudy-wong/prompt-foundry-bootstrapper",
+  "design": "DESIGN.md",
+  "target_default": "out/prompt-foundry/",
+  "modules": [
+    "modules/00-builder-contract.md",
+    "modules/10-build-b.md",
+    "modules/20-verify-repair.md",
+    "modules/30-handoff.md",
+    "modules/40-recovery.md"
+  ],
+  "seeds": [
+    "seed/INDEX.md",
+    "seed/00-nested-goal.md",
+    "seed/01-b-contract.md",
+    "seed/02-architecture.md",
+    "seed/03-paper-synthesis.md",
+    "seed/04-b-acceptance.md",
+    "seed/05-test-cases.md",
+    "seed/06-external-patterns.md",
+    "seed/sources/A-programming-gradient.md",
+    "seed/sources/B-evolution-meta.md",
+    "seed/sources/C-composition-memory.md",
+    "seed/sources/D-latent-geometry.md"
+  ],
+  "templates": [
+    "templates/B_MODULE_HEADER.md",
+    "templates/B_AGENTS.md.template",
+    "templates/B_INDEX.md.template",
+    "templates/B_BRIEF.md.template",
+    "templates/B_EVAL.md.template",
+    "templates/B_MANIFEST.json.template",
+    "templates/B_RUN_CHECKS.py"
+  ],
+  "checks": [
+    "checks/verify_a.py",
+    "checks/verify_b.py"
+  ],
+  "data": [
+    "checks/papers.json"
+  ],
+  "inherits": [
+    "progressive-disclosure",
+    "thin-entry",
+    "modular-prompts",
+    "deterministic-scripts",
+    "single-writer",
+    "context-compaction",
+    "guardrails",
+    "bounded-retries",
+    "minimal-trace",
+    "harness-neutral"
+  ],
+  "usage": {
+    "start": "把本目录作为工作目录，给 Harness 发送：按 AGENTS.md 执行：生产 Prompt Foundry。",
+    "verify_self": "python checks/verify_a.py",
+    "verify_output": "python checks/verify_b.py out/prompt-foundry"
+  }
+}

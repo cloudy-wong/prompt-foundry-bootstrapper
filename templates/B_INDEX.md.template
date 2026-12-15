@@ -1,0 +1,33 @@
+# INDEX · 按需加载
+
+常驻上下文只有入口与这张地图。按任务阶段和交付类型选择要读的文件，不要预读全部。
+
+| 文件 | 什么时候加载 | 产出 |
+|---|---|---|
+| `modules/00-intent.md` | {{触发条件}} | {{产出}} |
+| `modules/10-contract.md` | {{触发条件}} | {{产出}} |
+| `modules/20-plan.md` | {{触发条件}} | {{产出}} |
+| `modules/30-produce.md` | {{触发条件}} | {{产出}} |
+| `modules/40-verify.md` | {{触发条件}} | {{产出}} |
+| `modules/50-repair.md` | {{触发条件}} | {{产出}} |
+| `modules/60-package.md` | {{触发条件}} | {{产出}} |
+| `modules/70-memory.md` | {{触发条件}} | {{产出}} |
+| `playbooks/document.md` | {{交付类型}} | {{产出}} |
+| `playbooks/code.md` | {{交付类型}} | {{产出}} |
+| `playbooks/analysis.md` | {{交付类型}} | {{产出}} |
+| `playbooks/prompt-system.md` | {{交付类型}} | {{产出}} |
+| `references/paper-methods.md` | {{何时需要}} | 方法参考，不直接当交付物 |
+| `checks/run_checks.py` | 交付前 / 校验时 | 机械检查结果 |
+
+## 加载规则
+
+- 先判定路由，只加载该路由所需的最少模块；遇到失败才加载修补模块。
+- 大输入用文件路径与片段交接；不要预读所有 references 或模板。
+- 所有确定性检查交给脚本，模型只做语义判断。
+
+## 路由提示
+
+- `LITE`：{{写一条最小路径}}
+- `BUILD`：{{写一条路径}}
+- `FOUNDRY`：{{写一条路径}}
+- `META`：{{写一条路径，并指向 prompt-system playbook}}

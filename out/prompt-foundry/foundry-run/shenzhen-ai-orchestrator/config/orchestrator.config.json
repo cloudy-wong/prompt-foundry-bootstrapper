@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "profile": "headless",
+  "approvalPolicy": "never",
+  "permissionMode": "workspace-write",
+  "permissionOverrides": {},
+  "jobs": 1,
+  "dsh": {
+    "command": null,
+    "extraArgs": [],
+    "addDirs": [],
+    "credentialRefs": [
+      "DEEPSEEK_API_KEY"
+    ]
+  },
+  "workerEnv": {},
+  "limits": {
+    "maxSessions": 24,
+    "maxTotalTokens": 3500000,
+    "maxPromptChars": 30000,
+    "gateCommandTimeoutSec": 600,
+    "maxReportChars": 40000
+  },
+  "repairs": 2,
+  "finalVerificationCycles": 1,
+  "scopeIgnore": [
+    "node_modules/",
+    ".git/",
+    "dist/",
+    "build/",
+    "coverage/",
+    "test-results/",
+    "playwright-report/",
+    ".vite/",
+    ".cache/",
+    ".orchestrator/",
+    ".artifacts/e2e/",
+    ".DS_Store",
+    "npm-debug.log*"
+  ]
+}
