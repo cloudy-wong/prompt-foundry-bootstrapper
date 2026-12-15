@@ -12,7 +12,7 @@
   <a href="./checks/verify_b.py"><img src="https://img.shields.io/badge/Checks-deterministic-brightgreen?style=for-the-badge" alt="Deterministic checks"></a>
   <a href="./out/prompt-foundry/"><img src="https://img.shields.io/badge/Output-verified%20deliverables-blue?style=for-the-badge" alt="Verified deliverables"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT License"></a>
-  <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/releases"><img src="https://img.shields.io/badge/Release-v1.1.0-blue?style=for-the-badge" alt="Release v1.1.0"></a>
+  <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/releases"><img src="https://img.shields.io/badge/Release-v1.1.1-blue?style=for-the-badge" alt="Release v1.1.1"></a>
   <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/actions/workflows/ci.yml"><img src="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <hr>
 </div>

@@ -7,7 +7,7 @@ English · [简体中文](./SECURITY.zh-CN.md) · [Back to README](./README.md)
 | Version | Status |
 |---|---|
 | `main` | Supported; development branch |
-| `v1.1.0` | Supported |
+| `v1.1.1` | Supported |
 | Older tags | Not supported |
 
 Security fixes are provided on a best-effort basis, without a guaranteed response time.
