@@ -14,7 +14,7 @@
 
 ### A 始终保证
 
-- 运行期间只写 `out/` 与 `work/`，不修改造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`DESIGN.md`）。
+- 运行期间只写 `out/` 与 `work/`，不修改造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`DESIGN.md`、`DESIGN.zh-CN.md`）。
 - 开始时读取 `ROUTER.md`、只加载当前阶段触发的文件，并写入或更新 `work/STATE.md`；中断后下一次运行从该文件续跑。
 - 在 `{target_path}` 生成完整的 B 工作区：薄入口、按需加载路由、阶段模块、交付 playbook、参考库、模板、确定性检查脚本与自包含文档。
 - 结构、占位、链接、清单与 T-id 覆盖等机械项由脚本判定；脚本退出码是硬边界，不能由模型自行宣布通过。

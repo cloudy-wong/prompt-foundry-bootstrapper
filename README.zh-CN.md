@@ -7,7 +7,7 @@
     <strong>简体中文</strong> · <a href="./README.md">English</a>
   </p>
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.9+">
-  <a href="./DESIGN.md"><img src="https://img.shields.io/badge/Architecture-progressive%20disclosure-6f42c1?style=for-the-badge" alt="渐进式按需加载"></a>
+  <a href="./DESIGN.zh-CN.md"><img src="https://img.shields.io/badge/Architecture-progressive%20disclosure-6f42c1?style=for-the-badge" alt="渐进式按需加载"></a>
   <a href="./checks/verify_b.py"><img src="https://img.shields.io/badge/Checks-deterministic-brightgreen?style=for-the-badge" alt="确定性检查"></a>
   <a href="./out/prompt-foundry/"><img src="https://img.shields.io/badge/Output-verified%20deliverables-blue?style=for-the-badge" alt="经校验的交付物"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT 许可证"></a>
@@ -34,7 +34,7 @@ A 不替用户完成某个一次性任务，也不是一条完整提示词。它
 本仓库与示例中的术语（渐进式按需加载、T-id、阶段门、成本守卫等）见 [`GLOSSARY.zh-CN.md`](./GLOSSARY.zh-CN.md)。
 
 > [!IMPORTANT]
-> A 有意保持薄入口。`AGENTS.md` 是入口，`ROUTER.md` 是加载地图；其余文件只在当前阶段需要时加载。执行 A 时只写 `out/` 与 `work/`，造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`DESIGN.md`）是只读资产。
+> A 有意保持薄入口。`AGENTS.md` 是入口，`ROUTER.md` 是加载地图；其余文件只在当前阶段需要时加载。执行 A 时只写 `out/` 与 `work/`，造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`DESIGN.md`、`DESIGN.zh-CN.md`）是只读资产。
 
 ## ⚡ 快速开始
 
@@ -174,7 +174,8 @@ B 不会把所有请求都塞进同一套重流程，而是按清晰度、风险
 ├── REFERENCES.zh-CN.md        参考文献与技术引用（本文件）
 ├── LICENSE                    MIT 许可证
 ├── .gitignore                 忽略本地运行状态、Python 缓存与密钥
-├── DESIGN.md                  设计取舍与来源
+├── DESIGN.md                  设计取舍与来源（英文）
+├── DESIGN.zh-CN.md            设计说明（本文件）
 ├── manifest.json              A 的机器可读伴随清单
 ├── modules/                   造厂阶段（契约、构建、验证、交接、恢复）
 ├── seed/                      B 的硬合同、架构、验收、测试、论文综合
@@ -220,7 +221,7 @@ python3 checks/run_checks.py foundry-run/<slug>
 |---|---|
 | [`AGENTS.md`](./AGENTS.md) | 运行 A 的入口与硬边界 |
 | [`ROUTER.md`](./ROUTER.md) | 每个阶段该加载哪些文件 |
-| [`DESIGN.md`](./DESIGN.md) | 为什么这样组织，以及采纳或拒绝了哪些工程模式 |
+| [`DESIGN.zh-CN.md`](./DESIGN.zh-CN.md) | 为什么这样组织，以及采纳或拒绝了哪些工程模式 |
 | [`LIMITS.zh-CN.md`](./LIMITS.zh-CN.md) | A 与 B 最低保证什么、最好能达到什么，以及哪些限制无法消除 |
 | [`seed/INDEX.md`](./seed/INDEX.md) | seed 加载地图与 22 篇论文库的结构 |
 | [`out/prompt-foundry/README.md`](./out/prompt-foundry/README.md) | 从使用者角度启动 B |
@@ -233,7 +234,7 @@ python3 checks/run_checks.py foundry-run/<slug>
 
 ## 🧠 设计要点
 
-完整论证见 [`DESIGN.md`](./DESIGN.md)。简明版：
+完整论证见 [`DESIGN.zh-CN.md`](./DESIGN.zh-CN.md)。简明版：
 
 1. **最小复杂度优先。** 先走能满足需求的最轻路径；只有当前路由证明值得时，才增加候选、独立验证或更多代理。
 2. **显式控制流。** 路由与状态文件让当前阶段和下一步都可以检查。
@@ -258,7 +259,7 @@ A 有意不把常驻群聊、无界多代理辩论、自动长期记忆写入与
 5. B 的文档必须自包含：不引用 `out/prompt-foundry/`，也不提构建过程。
 6. 用清晰的提交信息提交。外部贡献请使用 fork + Pull Request；维护者可以直接 push 到 `origin/main`。
 
-只读边界在执行 A 时生效；对造厂套件的维护修改应在两次运行之间进行。设计变更请更新 `DESIGN.md` 或在提交信息中说明理由。做运行时测试时，加入真实输入，并记录命令与退出码。
+只读边界在执行 A 时生效；对造厂套件的维护修改应在两次运行之间进行。设计变更请同步更新 `DESIGN.md` 与 `DESIGN.zh-CN.md`，或在提交信息中说明理由。做运行时测试时，加入真实输入，并记录命令与退出码。
 
 ## 📈 项目状态
 
@@ -283,10 +284,10 @@ A 有意不把常驻群聊、无界多代理辩论、自动长期记忆写入与
 - Anthropic，*[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)*。
 - Anthropic，*[Equipping agents for the real world with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)*。
 
-论文借用方式、边界与设计理由见 [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md)、[`seed/sources/`](./seed/sources/)、[`seed/06-external-patterns.md`](./seed/06-external-patterns.md)、[`DESIGN.md`](./DESIGN.md) 与 B 的 [`references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md)。
+论文借用方式、边界与设计理由见 [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md)、[`seed/sources/`](./seed/sources/)、[`seed/06-external-patterns.md`](./seed/06-external-patterns.md)、[`DESIGN.zh-CN.md`](./DESIGN.zh-CN.md) 与 B 的 [`references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md)。
 
 ## 🙏 致谢
 
-- 设计参考了 Anthropic、Cognition、HumanLayer、OpenAI、Microsoft 与 Manus 的公开工程实践；完整列表见 [`DESIGN.md`](./DESIGN.md)。
+- 设计参考了 Anthropic、Cognition、HumanLayer、OpenAI、Microsoft 与 Manus 的公开工程实践；完整列表见 [`DESIGN.zh-CN.md`](./DESIGN.zh-CN.md)。
 - 方法库综合自 22 篇论文；见 [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md)、[`seed/sources/`](./seed/sources/) 与 [`out/prompt-foundry/references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md)。
 - 感谢所有以公开工作让这些模式可被检验的人。

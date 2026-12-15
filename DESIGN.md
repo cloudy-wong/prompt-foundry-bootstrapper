@@ -1,78 +1,89 @@
-# 设计说明
+# Design Notes
 
-本文件解释“为什么是这些文件、为什么不是一条大提示词”。执行 A 时不必先读它；设计 B、验收或继续演化时再按需读。外部来源的逐项核对见 `seed/06-external-patterns.md`。
+**English** · [简体中文](./DESIGN.zh-CN.md)
 
-## 1. 问题的本质
+This document explains "why these files, and why not one giant prompt". You do not need to read it before running A; read it on demand when designing B, verifying, or evolving the kit. Line-by-line checks of external sources are in `seed/06-external-patterns.md`.
 
-把一个系统压进一条提示词会同时遇到四个问题：
+## 1. The nature of the problem
 
-1. **上下文是有限资源**：上下文变长后，注意力与中段信息利用率下降（“context rot”）。把所有流程、模板、参考和检查都塞进入口，会降低信噪比。
-2. **可维护性差**：任何小改动都要整篇重写，容易引入回归，也没有可局部验证的单元。
-3. **机械检查被模型化**：本可确定判定的结构、路径、数字、占位、链接都被交给模型“看一眼”，结果不可重复。
-4. **演进困难**：没有模块边界，就无法只改一个阶段，也无法把成功/失败经验写回特定位置。
+Packing a system into one prompt runs into four problems at once:
 
-所以 A 以“**渐进式 Agent 工作区**”为基线：薄入口、路由、按需模块、交付类型 playbook、确定性脚本、文件状态。B 不是 A 的内容复制品，而是**继承这些设计特性**的新工作区。
+1. **Context is a finite resource.** As context grows, attention and the use of mid-context information degrade ("context rot"). Stuffing every procedure, template, reference and check into the entry lowers the signal-to-noise ratio.
+2. **Poor maintainability.** Any small change requires rewriting the whole thing, easily introducing regressions, with no locally verifiable units.
+3. **Mechanical checks get delegated to the model.** Structure, paths, numbers, placeholders and links that could be decided deterministically are handed to a model to "take a look", producing non-repeatable results.
+4. **Hard to evolve.** Without module boundaries you cannot change just one stage, or write success and failure lessons back to a specific place.
 
-## 2. 九个设计决定
+So A's baseline is a "**progressive agent workspace**": a thin entry, a router, on-demand modules, delivery playbooks, deterministic scripts and file-based state. B is not a copy of A's content; it is a new workspace that **inherits these design properties**.
 
-### 2.1 Workflow first：先最小复杂度
-不是所有请求都需要多代理或长循环。B 把任务分成 LITE / BUILD / FOUNDRY / META：简单任务走直接路径；只有清晰但复杂、模糊高价值或系统构建任务才增加候选、独立验证或 playbook。这与 Anthropic 的 workflow-first 建议和 Azure 的“从最低复杂度开始”一致。
+## 2. Nine design decisions
 
-### 2.2 显式控制流 + 文件状态
-入口不负责记住所有决策；`INDEX.md`（A 是 `ROUTER.md`）描述“现在该加载什么”，状态文件描述“已经做了什么”。控制流是显式的，状态可以重建、检查点可以恢复，符合 12-Factor Agents 的 own control flow / stateless reducer 思路。
+### 2.1 Workflow first: start from the least complexity
 
-### 2.3 渐进式披露
-常驻信息只有入口与索引；模块正文、参考、模板和脚本按触发加载。Agent Skills 的三层披露（metadata → SKILL.md 正文 → references/scripts）正是这一模式的标准化形态；A/B 的模块头与 INDEX 是它的 Harness 中立实现。可选的薄 `SKILL.md` 只做适配器，不复制正文。
+Not every request needs multiple agents or a long loop. B routes tasks into LITE / BUILD / FOUNDRY / META: simple tasks take the direct path; only clear-but-complex, ambiguous high-value, or system-building tasks add candidates, independent verification or a playbook. This matches Anthropic's workflow-first advice and Azure's "start from the lowest complexity".
 
-### 2.4 确定性交给脚本，语义交给模型
-文件存在、清单、占位、链接、T-id 覆盖、数据复算、代码测试等由脚本判定；模型负责需求解读、写作、候选比较与风险判断。这样脚本的退出码是硬边界，模型不能靠“我觉得没问题”越过。B 的 `checks/run_checks.py` 是这一原则的运行时载体；`verify_b.py` 会用一个有效 fixture 和一个无效 fixture 测试它。
+### 2.2 Explicit control flow + file state
 
-### 2.5 契约先于生成，独立验证先于交付
-用 `BRIEF.md` 把功能要求、非目标、假设和验收测试（T1…）固定下来；生成者与验证者分离，验证失败必须能落到具体的验收项。对高价值任务用 2–3 条真正不同的路线，以 Pareto/择优处理多目标，而不是一个模糊总分。
+The entry is not responsible for remembering every decision; `INDEX.md` (in A, `ROUTER.md`) describes "what to load now", and the state file describes "what has been done". Control flow is explicit, state can be rebuilt, and checkpoints can be resumed, matching the 12-Factor Agents idea of owning control flow and stateless reducers.
 
-### 2.6 局部修补与 maker–checker
-失败转成短反馈，只改失败指向的最小位置，重跑受影响检查；设 2 轮无改善/3 轮修补/预算等停机条件。这与 Anthropic 的 evaluator–optimizer、Azure 的 maker–checker、ProTeGi/GEPA 的局部反馈一致。默认不做无界多代理辩论；成本高、冲突难收敛，而且缺少清晰验收。
+### 2.3 Progressive disclosure
 
-### 2.7 单写者 + 有限子代理
-Anthropic 的多代理研究系统在“广度优先、可并行的检索/调查”上有效，但 Cognition 提醒：多个子代理如果各自做隐含决定，最终会合并出互相矛盾的产物。因此 B 默认一个主线程拥有最终写入与综合；子代理只做独立调研、只读审查、独立验证或互不依赖的子产物，并把结果压缩为摘要/文件返回。并行写入只在主线程合并并重新验收时使用。
+Resident information is only the entry and index; module bodies, references, templates and scripts are loaded when triggered. Agent Skills' three-level disclosure (metadata → SKILL.md body → references/scripts) is the standardized form of this pattern; A/B's module headers and INDEX are a harness-neutral implementation. The optional thin `SKILL.md` is only an adapter and does not copy the body.
 
-### 2.8 上下文压缩、结构化笔记和复述
-Anthropic 的 context engineering 建议用 compaction、structured note-taking 和子代理隔离长时程上下文；Agent Skills 也强调按需读取。B 的阶段开始重读“目标/当前阶段/下一步”，阶段结束更新状态；旧工具输出压成结论/路径，**决策、约束、未决问题、失败原因必须保留**。这让长任务可续跑，同时降低漂移和上下文污染。
+### 2.4 Determinism to scripts, semantics to the model
 
-### 2.9 Guardrails、HITL、可观测性和工具接口
-开工先做轻量预检（不可行、权限、明显安全风险）；发布、覆盖重要文件、花费、凭据与核心规则变更走确认闸门。状态/记录最少保留路由、加载、命令、验收、失败和修补轨迹。脚本有 `--help`、确定退出码和简短错误；避免大量含糊、重叠的工具。这分别来自 OpenAI Agents SDK 的 guardrails/HITL/tracing 与 Anthropic 的 ACI（agent-computer interface）建议。
+File existence, manifests, placeholders, links, T-id coverage, data recomputation and code tests are decided by scripts; the model handles requirement interpretation, writing, candidate comparison and risk judgement. A script's exit code is thus a hard boundary that the model cannot cross with "I think it's fine". B's `checks/run_checks.py` is the runtime carrier of this principle; `verify_b.py` exercises it with one valid and one invalid fixture.
 
-## 3. 没有作为基线的模式
+### 2.5 Contract before generation, independent verification before delivery
 
-- **常驻 group chat / 多代理辩论**：高成本、上下文难共享、容易产生无界对话；仅在高风险且需要独立视角时用 maker–checker 或独立审查。
-- **默认 magentic / 动态管理网络**：对大多数一句话需求过重；B 的动态规划由阶段模块承担。
-- **隐状态、权重训练、几何计算作为核心**：论文提供了启发，但纯文本、黑盒 Harness 无法访问这些内部量。B 只借用可观察过程：证据锚定、有限迭代、候选比较、路径成本。
-- **自动把每次对话写入长期记忆**：容易污染；B 只写经核验的模式卡，有来源、日期、边界、容量与回滚，核心规则修改要确认。
-- **把 B 打包成一条完整提示词**：与渐进披露、局部修补、脚本化检查冲突；即使交付物是提示词系统，也必须生成模块化工作区。
+Use `BRIEF.md` to fix functional requirements, non-goals, assumptions and acceptance tests (T1…); separate maker from checker, and make verification failures land on specific acceptance items. For high-value tasks use 2–3 genuinely different routes and handle multiple objectives with Pareto selection rather than one vague score.
 
-## 4. A 与 B 的映射
+### 2.6 Local repair and maker–checker
 
-| A 的资产 | 作用 | B 继承方式 |
+Turn a failure into short feedback, change only the smallest location the failure points to, and rerun the affected checks; set stop conditions such as 2 rounds with no improvement / 3 repair rounds / budget. This matches Anthropic's evaluator–optimizer, Azure's maker–checker, and ProTeGi/GEPA's local feedback. By default there is no unbounded multi-agent debate: it is costly, hard to converge, and lacks clear acceptance.
+
+### 2.7 Single writer + limited subagents
+
+Anthropic's multi-agent research system is effective for "breadth-first, parallelizable retrieval/investigation", but Cognition warns that if multiple subagents make implicit decisions, their final merged products can contradict each other. B therefore gives one main thread final writes and synthesis by default; subagents only do independent research, read-only review, independent verification or independent sub-artifacts, returning results as compressed summaries or files. Parallel writes are used only when the main thread merges and re-verifies.
+
+### 2.8 Context compaction, structured notes and restatement
+
+Anthropic's context engineering recommends compaction, structured note-taking and subagent isolation for long-horizon context; Agent Skills also emphasizes loading on demand. B re-reads "goal / current stage / next step" at the start of a stage and updates state at the end; old tool output is compressed into conclusions or paths, while **decisions, constraints, open questions and failure reasons must be kept**. This lets long tasks resume while reducing drift and context contamination.
+
+### 2.9 Guardrails, HITL, observability and tool interfaces
+
+Start with a lightweight preflight (feasibility, permissions, obvious safety risks); publishing, overwriting important files, spending, credentials and core-rule changes go through confirmation gates. State and records keep at minimum the routing, loading, commands, acceptance, failure and repair trace. Scripts have `--help`, deterministic exit codes and short errors; avoid many vague, overlapping tools. These come from OpenAI Agents SDK's guardrails/HITL/tracing and Anthropic's ACI (agent-computer interface) advice.
+
+## 3. Patterns not used as baselines
+
+- **Always-on group chat / multi-agent debate.** Expensive, hard to share context, prone to unbounded conversation; only use maker–checker or independent review for high-risk work that needs independent perspectives.
+- **Default magentic / dynamic manager network.** Too heavy for most one-sentence requests; B's dynamic planning is handled by stage modules.
+- **Hidden states, weight training and geometric computation as the core.** The papers offer inspiration, but a text-only, black-box Harness cannot access those internal quantities. B borrows only observable processes: evidence anchoring, bounded iteration, candidate comparison and path cost.
+- **Automatically writing every conversation into long-term memory.** Easily pollutes; B writes only verified pattern cards with source, date, boundaries, capacity and rollback, and core-rule changes require confirmation.
+- **Packaging B as one complete prompt.** Conflicts with progressive disclosure, local repair and scripted checks; even when the deliverable is a prompt system, it must generate a modular workspace.
+
+## 4. Mapping between A and B
+
+| Asset in A | Purpose | How B inherits it |
 |---|---|---|
-| `AGENTS.md` + `ROUTER.md` | 薄入口 + 阶段路由 | `AGENTS.md` + `INDEX.md`，只常驻这两份 |
-| `modules/` | 造厂阶段说明 | B 的阶段模块（意图、契约、计划、生产、验证、修补、打包、记忆） |
-| `seed/` | 目标合同、论文综合、外部模式、验收与用例 | B 的合同、引用库、验收、CASES |
-| `templates/B_RUN_CHECKS.py` | 对交付包的确定性检查 | B 的 `checks/run_checks.py` + 任务专属脚本 |
-| `seed/06-external-patterns.md` | 外部模式核实与取舍 | 落到 B 的单写者、压缩、护栏、重试、轨迹和行为约束 |
-| `DESIGN.md`（本文件） | 人类可读的设计解释 | 可按需写进 B 的 README/设计说明，但不复制进入口 |
+| `AGENTS.md` + `ROUTER.md` | Thin entry + stage routing | `AGENTS.md` + `INDEX.md`; only these two stay resident |
+| `modules/` | Builder stage instructions | B's stage modules (intent, contract, plan, produce, verify, repair, package, memory) |
+| `seed/` | Target contract, paper synthesis, external patterns, acceptance and cases | B's contract, reference library, acceptance, CASES |
+| `templates/B_RUN_CHECKS.py` | Deterministic checks for delivery packages | B's `checks/run_checks.py` + task-specific scripts |
+| `seed/06-external-patterns.md` | External-pattern verification and trade-offs | Lands in B as its single-writer, compaction, guardrail, retry, trace and behavior constraints |
+| `DESIGN.md` (this file) | Human-readable design rationale | May be written into B's README or design notes on demand, but not copied into the entry |
 
-A 还带一份 `manifest.json` 作为机器可读伴随清单（入口、路由器、模块、种子、模板、检查、默认目标目录、继承特性）。它不替代 `AGENTS.md`，也不承载完整提示词，只让 Harness 适配器、校验器和安装器有稳定字段可读。A 与 B 的相对路径都以各自入口文件所在目录为基准；B 的文档不能引用 A 的构建路径、构建方或构建验收过程，这样 B 才能整体搬走。
+A also carries a `manifest.json` as a machine-readable companion manifest (entry, router, modules, seeds, templates, checks, default target directory, inherited properties). It does not replace `AGENTS.md` and does not contain a complete prompt; it gives Harness adapters, validators and installers stable fields to read. A and B resolve relative paths against the directory of their own entry file; B's documentation must not reference A's build path, builder or build-acceptance process, so B can be moved as a whole.
 
-## 5. 外部来源
+## 5. External sources
 
-- Anthropic：[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)、[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)、[Equipping agents with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)、[How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)。
-- Agent Skills 开放标准：[Specification](https://agentskills.io/specification)。
-- Cognition：[Don't Build Multi-Agents](https://cognition.com/blog/dont-build-multi-agents)。
-- HumanLayer：[12-Factor Agents](https://github.com/humanlayer/12-factor-agents)。
-- OpenAI：[Agents SDK](https://openai.github.io/openai-agents-python/)。
-- Microsoft Learn：[AI agent orchestration patterns](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns)。
-- Manus：[Context Engineering for AI Agents](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus)（仅用于稳定前缀/缓存线索）。
+- Anthropic: [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents), [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), [Equipping agents with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills), [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system).
+- Agent Skills open standard: [Specification](https://agentskills.io/specification).
+- Cognition: [Don't Build Multi-Agents](https://cognition.com/blog/dont-build-multi-agents).
+- HumanLayer: [12-Factor Agents](https://github.com/humanlayer/12-factor-agents).
+- OpenAI: [Agents SDK](https://openai.github.io/openai-agents-python/).
+- Microsoft Learn: [AI agent orchestration patterns](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns).
+- Manus: [Context Engineering for AI Agents](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus) (used only for stable-prefix/cache clues).
 
-这些是工程实践/设计来源，不是 22 篇论文；B 的论文引用库只对论文集合负责，二者不混写。
+These are engineering practice and design sources, not the 22 papers; B's paper reference library is responsible only for the paper collection, and the two are not mixed.
 
-22 篇论文与工程来源的完整书目、链接与核对日期见 [`REFERENCES.md`](REFERENCES.md)（中文：[`REFERENCES.zh-CN.md`](REFERENCES.zh-CN.md)）。
+The full bibliography, links and verification dates for the 22 papers and engineering sources are in [`REFERENCES.md`](REFERENCES.md) (Chinese: [`REFERENCES.zh-CN.md`](REFERENCES.zh-CN.md)).

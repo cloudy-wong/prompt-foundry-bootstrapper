@@ -14,7 +14,7 @@ This document defines the useful range of Prompt Foundry Bootstrapper (**A**) an
 
 ### What A always guarantees
 
-- It writes only to `out/` and `work/` during a run and does not modify the builder kit (`AGENTS.md`, `ROUTER.md`, `modules/`, `seed/`, `templates/`, `checks/`, `DESIGN.md`).
+- It writes only to `out/` and `work/` during a run and does not modify the builder kit (`AGENTS.md`, `ROUTER.md`, `modules/`, `seed/`, `templates/`, `checks/`, `DESIGN.md`, `DESIGN.zh-CN.md`).
 - It reads `ROUTER.md`, loads only the files triggered by the current stage, and writes or updates `work/STATE.md` at the start; after an interruption, the next run resumes from that file.
 - It generates a complete B workspace at `{target_path}`: a thin entry, demand-loaded routing, stage modules, delivery playbooks, a reference library, templates, deterministic checker scripts and self-contained documentation.
 - Mechanical items — structure, placeholders, links, manifests and T-id coverage — are decided by scripts. A script's exit code is a hard boundary; a model cannot declare it passed.

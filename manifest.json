@@ -16,6 +16,7 @@
   "license_file": "LICENSE",
   "repository": "https://github.com/cloudy-wong/prompt-foundry-bootstrapper",
   "design": "DESIGN.md",
+  "design_zh": "DESIGN.zh-CN.md",
   "limits": "LIMITS.md",
   "limits_zh": "LIMITS.zh-CN.md",
   "target_default": "out/prompt-foundry/",

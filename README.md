@@ -35,7 +35,7 @@ What A and B guarantee at minimum and can achieve at best is documented in [`LIM
 Definitions for terms used here and in the included example — progressive disclosure, T-ids, stage gates, cost guard and more — are in [`GLOSSARY.md`](./GLOSSARY.md).
 
 > [!IMPORTANT]
-> A is deliberately thin. `AGENTS.md` is the entry point, `ROUTER.md` is the loading map, and everything else is loaded only when the current stage needs it. During execution, A writes only to `out/` and `work/`; the builder kit (`AGENTS.md`, `ROUTER.md`, `modules/`, `seed/`, `templates/`, `checks/`, `DESIGN.md`) is read-only.
+> A is deliberately thin. `AGENTS.md` is the entry point, `ROUTER.md` is the loading map, and everything else is loaded only when the current stage needs it. During execution, A writes only to `out/` and `work/`; the builder kit (`AGENTS.md`, `ROUTER.md`, `modules/`, `seed/`, `templates/`, `checks/`, `DESIGN.md`, `DESIGN.zh-CN.md`) is read-only.
 
 ## ⚡ Quick Start
 
@@ -177,6 +177,7 @@ The short path:
 ├── LICENSE                    MIT License
 ├── .gitignore                 Ignores local runtime state, Python caches and secrets
 ├── DESIGN.md                  Design rationale, trade-offs and sources
+├── DESIGN.zh-CN.md            设计说明（中文）
 ├── manifest.json              Machine-readable companion manifest for A
 ├── modules/                   Builder stages (contract, build, verify, handoff, recovery)
 ├── seed/                      B contract, architecture, acceptance, tests, paper synthesis
@@ -260,7 +261,7 @@ This repository is public. Bug reports, questions and focused improvements are w
 5. Keep B's documentation self-contained: no references to `out/prompt-foundry/` or to the building process.
 6. Commit with a clear message. External contributions should use a fork and pull request; maintainers can push directly to `origin/main`.
 
-The read-only boundary applies during a run of A; maintainer changes to the kit happen between runs. For design changes, update `DESIGN.md` or explain the decision in the commit message. For runtime testing, add real inputs and record both the command and its exit code.
+The read-only boundary applies during a run of A; maintainer changes to the kit happen between runs. For design changes, update `DESIGN.md` and keep its Chinese translation `DESIGN.zh-CN.md` in sync, or explain the decision in the commit message. For runtime testing, add real inputs and record both the command and its exit code.
 
 ## 📈 Project Status
 

@@ -2,7 +2,7 @@
 
 [English](./REFERENCES.md) · 简体中文 · [返回 README](./README.zh-CN.md)
 
-这份书目覆盖方法库使用的 22 篇研究论文，以及影响工作流、上下文、护栏与追踪设计的公开工程来源。它是一份来源清单，不表示某篇论文已经证明本系统有效。研究笔记把“从论文借用的机制”和“本仓库做出的设计推断”分开记录；见 [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md)、[`seed/sources/`](./seed/sources/)、[`seed/06-external-patterns.md`](./seed/06-external-patterns.md)、[`DESIGN.md`](./DESIGN.md) 与 B 的 [`references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md)。
+这份书目覆盖方法库使用的 22 篇研究论文，以及影响工作流、上下文、护栏与追踪设计的公开工程来源。它是一份来源清单，不表示某篇论文已经证明本系统有效。研究笔记把“从论文借用的机制”和“本仓库做出的设计推断”分开记录；见 [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md)、[`seed/sources/`](./seed/sources/)、[`seed/06-external-patterns.md`](./seed/06-external-patterns.md)、[`DESIGN.zh-CN.md`](./DESIGN.zh-CN.md) 与 B 的 [`references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md)。
 
 书目元数据已于 2026-12-15 对照 arXiv、Crossref 与 ACL/DOI 记录核查。作者过多时用“等”缩写；部分条目是预印本，后续可能修订。
 
@@ -62,4 +62,4 @@
 - **借用的机制**记录在 [`seed/03-paper-synthesis.md`](./seed/03-paper-synthesis.md)，逐篇证据在 [`seed/sources/`](./seed/sources/)。每条都区分可迁移机制与该论文的局限，并把设计推断标为推断。
 - **工程模式**记录在 [`seed/06-external-patterns.md`](./seed/06-external-patterns.md)，包括采纳了哪些模式、哪些刻意没有作为默认基线。
 - **B 的运行时方法卡**在 [`out/prompt-foundry/references/paper-methods.md`](./out/prompt-foundry/references/paper-methods.md)。它们说明机制如何被使用，以及哪里不能照搬。
-- **设计理由**仍在 [`DESIGN.md`](./DESIGN.md)。A 与 B 能保证的下限与上限见 [`LIMITS.zh-CN.md`](./LIMITS.zh-CN.md)。
+- **设计理由**仍在 [`DESIGN.zh-CN.md`](./DESIGN.zh-CN.md)。A 与 B 能保证的下限与上限见 [`LIMITS.zh-CN.md`](./LIMITS.zh-CN.md)。

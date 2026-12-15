@@ -25,7 +25,7 @@ B 必须继承 A 的设计特性：
 
 ## 写入与证据边界
 
-- 只写 `out/` 与 `work/`；本造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`README.md`、`DESIGN.md`）是只读资产。
+- 只写 `out/` 与 `work/`；本造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`README.md`、`DESIGN.md`、`DESIGN.zh-CN.md`）是只读资产。
 - 不伪造命令、测试、校验输出、论文引用或用户确认。没有运行的检查写“未验证”，不要写“通过”。
 - 大块材料用文件交接，不把全文塞进上下文；每次只加载当前阶段需要的文件。
 - 完成 B 前，先读 `seed/01-b-contract.md` 的硬合同，再按 `ROUTER.md` 进入构建阶段。
