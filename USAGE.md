@@ -42,7 +42,7 @@ This is the usual starting point. Open a Harness session that has file read/writ
 2. Send a request:
 
    ```text
-   按 AGENTS.md 执行：<your one-sentence request>
+   Execute per AGENTS.md: <your one-sentence request>
    ```
 
    You can ask in any language. Section 3 below gives a worked request for each route.
@@ -71,14 +71,14 @@ This is the usual starting point. Open a Harness session that has file read/writ
 The included example is one FOUNDRY-route result. The request that produced it was a multi-turn request for a DSH orchestration system for a multi-stage game project. A comparable one-sentence request is:
 
 ```text
-按 AGENTS.md 执行：设计一个 DSH 编排系统：按阶段启动全新的顶层会话，从零生产单机像素游戏《模拟城市：深圳AI之都》（Windows / Android / Linux），并限制每个会话的 token、工具调用、时长和修复次数。
+Execute per AGENTS.md: Design a DSH orchestration system that starts a fresh top-level session for each stage, builds the single-player pixel game "SimCity: Shenzhen AI Capital" from scratch (Windows / Android / Linux), and limits each session's token use, tool calls, duration and repair attempts.
 ```
 
 B may ask clarifying questions when needed, but it defaults to reasonable assumptions and records them in `BRIEF.md`.
 
 ## 3. Example requests for every route
 
-B picks the route; you do not choose it explicitly. Open [`out/prompt-foundry/`](./out/prompt-foundry/) in a Harness session and send `按 AGENTS.md 执行：<request>`. The table below shows the request part for each route and the kind of result to expect.
+B picks the route; you do not choose it explicitly. Open [`out/prompt-foundry/`](./out/prompt-foundry/) in a Harness session and send `Execute per AGENTS.md: <request>`. The table below shows the request part for each route and the kind of result to expect.
 
 | Route | Example request | What to expect |
 |---|---|---|
@@ -92,6 +92,8 @@ The included deliverable in [`out/prompt-foundry/foundry-run/shenzhen-ai-orchest
 ## 4. Try the included example
 
 The example is in [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/). It is a DSH orchestration kit for producing *SimCity: Shenzhen AI Capital*, a single-player pixel game, across 12 new top-level sessions. It is **not** the finished game and contains no game source, APK or EXE.
+
+Terms used here — top-level session, stage gate, repair session, cost guard and others — are defined in the [glossary](./GLOSSARY.md).
 
 ### Entry points
 
