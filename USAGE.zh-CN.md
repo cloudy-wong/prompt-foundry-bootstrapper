@@ -227,5 +227,5 @@ python3 checks/verify_b.py out/prompt-foundry
 - B 不保证产出的内容天然正确。它的检查是机械检查；语义质量仍需要独立验证和你的验收。
 - 仓库里的示例是一个面向 DSH 的交付物。它的完整游戏生产流程没有在本仓库里端到端执行过；已记录的是套件自身的测试与环境探测。
 - 要从 A 重新构建 B，请按根目录 [README.zh-CN.md](./README.zh-CN.md) 的快速开始，在 Harness 会话中运行 A。
-- 如果单独分发 B 或示例，请同时附带根目录的 [`LICENSE`](./LICENSE)。本仓库采用 MIT 许可证。
+- B 快照与示例目录各自附带一份 MIT 许可证；单独分发时请保留对应副本，见 [`out/prompt-foundry/LICENSE`](./out/prompt-foundry/LICENSE) 与 [示例 LICENSE](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/LICENSE)。本仓库采用 MIT 许可证。
 - 问题与建议：[提交 Issue](https://github.com/cloudy-wong/prompt-foundry-bootstrapper/issues)。

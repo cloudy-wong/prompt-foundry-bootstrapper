@@ -227,5 +227,5 @@ Both checks should exit 0; they need Python 3.9+ and use only the standard libra
 - B does not guarantee that any content it produces is correct; its checks are mechanical, and semantic quality still needs independent verification and your acceptance.
 - The included example is one DSH-targeted deliverable. Its game-production workflow has not been run end to end in this repository; only the kit's own tests and environment probes are recorded.
 - To rebuild B from A, use the root [README](./README.md) and run A in a Harness session.
-- If you distribute B or the example separately, include the root [`LICENSE`](./LICENSE). The repository is MIT licensed.
+- The B snapshot and the example each include a copy of the MIT License. Keep the relevant copy with them when sharing separately; see [`out/prompt-foundry/LICENSE`](./out/prompt-foundry/LICENSE) and the [example LICENSE](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/LICENSE). The repository is MIT licensed.
 - Questions and bug reports: [open an issue](https://github.com/cloudy-wong/prompt-foundry-bootstrapper/issues).

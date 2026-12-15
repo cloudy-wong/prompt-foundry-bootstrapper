@@ -28,6 +28,7 @@ INDEX.md           按需加载地图（常驻）
 README.md          本文件
 CASES.md           模糊/清晰/对抗等行为用例
 manifest.json      文件清单与检查命令
+LICENSE            MIT 许可证
 modules/           8 个阶段模块
 playbooks/         document / code / analysis / prompt-system 四类交付
 references/        22 篇论文的方法卡与“不照搬”边界
@@ -68,3 +69,7 @@ python checks/run_checks.py foundry-run/<slug> --run-task-checks
 - 没有工具/网络时不假装搜索或测试；未核验内容会标“未验证”。
 - 不训练模型权重；论文中的潜状态、权重训练与几何计算只作为流程设计的启发，不当作纯文本能力。
 - 提示词系统的交付同样遵循渐进式模块化，禁止用一条完整提示词替代系统。
+
+## 许可证
+
+本目录以 MIT 许可证发布；见本目录 [`LICENSE`](./LICENSE)。单独复制或分发本目录时，请保留该文件。

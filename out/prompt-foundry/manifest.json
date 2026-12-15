@@ -3,11 +3,13 @@
   "version": "1.0.0",
   "entry": "AGENTS.md",
   "index": "INDEX.md",
+  "license": "MIT",
   "description": "自包含的渐进式提示词生产系统：薄入口 + 路由索引 + 阶段模块 + 交付类型 playbook + 确定性检查脚本 + 文件状态。",
   "files": [
     "AGENTS.md",
     "INDEX.md",
     "README.md",
+    "LICENSE",
     "CASES.md",
     "manifest.json",
     "modules/00-intent.md",

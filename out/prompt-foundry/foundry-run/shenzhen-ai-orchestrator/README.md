@@ -59,6 +59,7 @@ node orchestrator.mjs run --run runs/shenzhen-ai-capital
 - `tests/`：假 DSH 运行器与编排器全流程/守卫/并行/手动/返工自测（不调用真实模型）。
 - `docs/`：设计取舍、DSH 事实依据、成本控制、运行手册。
 - `templates/`：handoff/报告示例。
+- `LICENSE`：MIT 许可证；单独分发本目录时请保留该文件。
 
 ## 自测与当前验证状态（摘要）
 
@@ -80,5 +81,7 @@ node orchestrator.mjs run --run runs/shenzhen-ai-capital
 - `verify-delivery` 做的是**结构校验**（真实 PNG 头/尺寸、归档条目、资源名、哈希、门禁命令）；它不能替代真机运行验证，也不是防蓄意造假的安全边界。缺少 `unzip`/`tar` 时归档检查会 fail-closed；版本/文件名固定为 1.0.0 及上述契约名。
 
 ## 许可证与声明
+
+许可证：MIT，见本目录 [`LICENSE`](./LICENSE)；单独分发本目录时请保留该文件。
 
 本套件全部文本/脚本为本次任务新写。DSH 的接口事实来自本机安装的 `@deepseek-ai/dsh@0.2.3-alpha.4` 文档与源码（详见 `docs/DSH_MECHANISMS.md`），未复制 DSH 源码。占位、未验证项与限制均已在各文档中标注。

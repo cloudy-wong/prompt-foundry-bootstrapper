@@ -13,6 +13,7 @@
   <a href="./out/prompt-foundry/"><img src="https://img.shields.io/badge/Output-verified%20deliverables-blue?style=for-the-badge" alt="Verified deliverables"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT License"></a>
   <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/releases"><img src="https://img.shields.io/badge/Release-v1.1.0-blue?style=for-the-badge" alt="Release v1.1.0"></a>
+  <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/actions/workflows/ci.yml"><img src="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <hr>
 </div>
 
@@ -176,6 +177,11 @@ The short path:
 ├── REFERENCES.zh-CN.md        参考文献与技术引用（中文）
 ├── LICENSE                    MIT License
 ├── .gitignore                 Ignores local runtime state, Python caches and secrets
+├── CONTRIBUTING.md            Contribution workflow and local checks
+├── CONTRIBUTING.zh-CN.md      参与维护说明（中文）
+├── SECURITY.md                Vulnerability reporting and security scope
+├── SECURITY.zh-CN.md          安全策略（中文）
+├── .github/                   CI workflow, issue templates and PR template
 ├── DESIGN.md                  Design rationale, trade-offs and sources
 ├── DESIGN.zh-CN.md            设计说明（中文）
 ├── manifest.json              Machine-readable companion manifest for A
@@ -207,6 +213,8 @@ python3 checks/verify_b.py out/prompt-foundry
 
 Both scripts also accept `--json` for machine-readable output.
 
+GitHub Actions runs these checks, the example's Node test suite and `checks/check-kit.mjs` on pushes to `main` and on pull requests; see [`.github/workflows/ci.yml`](./.github/workflows/ci.yml). They cover structure and fixtures, not end-to-end model behavior for B's four routes.
+
 B ships its own checker:
 
 ```bash
@@ -230,6 +238,8 @@ The checker verifies the package's declared files, T-id coverage, placeholders a
 | [`USAGE.md`](./USAGE.md) | A full walkthrough using the included example deliverable |
 | [`REFERENCES.md`](./REFERENCES.md) | Full bibliography: the 22 papers and the engineering sources |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Definitions of the terms used across A, B and the included example |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md) | How to contribute, run checks and open a pull request |
+| [`SECURITY.md`](./SECURITY.md) | Supported versions, security scope and private vulnerability reporting |
 | [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | A complete FOUNDRY-route example produced by B |
 | [`LICENSE`](./LICENSE) | MIT license terms |
 | [`manifest.json`](./manifest.json) | The machine-readable companion manifest for A |
@@ -252,7 +262,7 @@ A deliberately rejects always-on group chat, unbounded multi-agent debate, autom
 
 ## 🤝 Contributing
 
-This repository is public. Bug reports, questions and focused improvements are welcome through [issues](https://github.com/cloudy-wong/prompt-foundry-bootstrapper/issues) and pull requests. The same operating rules apply to changes:
+This repository is public. Bug reports, questions and focused improvements are welcome through [issues](https://github.com/cloudy-wong/prompt-foundry-bootstrapper/issues) and pull requests. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the full workflow and [SECURITY.md](./SECURITY.md) for private vulnerability reporting. The same operating rules apply to changes:
 
 1. Read `AGENTS.md`, `ROUTER.md` and the relevant module before editing.
 2. Preserve progressive disclosure. Do not fold modules, references or checks into the entry point or into a single prompt.
@@ -272,7 +282,7 @@ The read-only boundary applies during a run of A; maintainer changes to the kit 
 
 ## 📜 License
 
-Distributed under the [MIT License](./LICENSE). Copyright © 2026 cloudy-wong.
+Distributed under the [MIT License](./LICENSE). Copyright © 2026 cloudy-wong. The generated B snapshot and the included example each include a copy of this license for standalone distribution.
 
 ## 📚 References
 

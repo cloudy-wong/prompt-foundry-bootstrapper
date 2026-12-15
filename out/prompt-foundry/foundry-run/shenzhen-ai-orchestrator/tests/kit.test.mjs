@@ -157,7 +157,7 @@ test('doctor 能发现可用 DSH CLI，且不泄露密钥值', (t) => {
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const stub = path.join(base, 'fake-cli.mjs');
   fs.writeFileSync(stub, "console.log('Usage: fake dsh headless --help'); process.exit(0);\n");
-  const secret = 'sk-test-secret-do-not-print-0123456789';
+  const secret = 'fixture-test-secret-do-not-print-0123456789';
   const env = { ...process.env, DSH_CLI: stub, DEEPSEEK_API_KEY: secret, DSH_NODE_EXECUTABLE: '', DSH_INSTALL_DIR: '' };
   const r = spawnSync(process.execPath, [ORCH, 'doctor', '--json'], { cwd: KIT_ROOT, env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr + r.stdout);
@@ -178,7 +178,7 @@ test('doctor --run 按运行的真实工作区检查 .env（不是运行根目�
   const runDir = path.join(base, 'run');
   const init = runCli(['init', '--run', runDir]);
   assert.equal(init.code, 0, init.stderr + init.stdout);
-  const secret = 'sk-from-workspace-dotenv-777777';
+  const secret = 'fixture-workspace-secret-do-not-print-777777';
   fs.writeFileSync(path.join(runDir, 'workspace', '.env'), `DEEPSEEK_API_KEY=${secret}\n`);
   const stub = path.join(base, 'fake-cli.mjs');
   fs.writeFileSync(stub, "console.log('Usage: fake dsh headless --help'); process.exit(0);\n");
@@ -198,7 +198,7 @@ test('init --provider opencode-go 写入 provider 预设，doctor --run 识别 D
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const dshHome = path.join(base, 'dsh-home');
   fs.mkdirSync(dshHome, { recursive: true });
-  const secret = 'sk-ocgo-do-not-print-888888';
+  const secret = 'fixture-ocgo-secret-do-not-print-888888';
   fs.writeFileSync(path.join(dshHome, '.credentials.yaml'),
     `version: 1\nrefs:\n  OPENCODE_GO_API_KEY: ${secret}\nrecords: {}\n`);
   const runDir = path.join(base, 'run');

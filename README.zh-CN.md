@@ -12,6 +12,7 @@
   <a href="./out/prompt-foundry/"><img src="https://img.shields.io/badge/Output-verified%20deliverables-blue?style=for-the-badge" alt="经校验的交付物"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT 许可证"></a>
   <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/releases"><img src="https://img.shields.io/badge/Release-v1.1.0-blue?style=for-the-badge" alt="v1.1.0 发布"></a>
+  <a href="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/actions/workflows/ci.yml"><img src="https://github.com/cloudy-wong/prompt-foundry-bootstrapper/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <hr>
 </div>
 
@@ -174,6 +175,11 @@ B 不会把所有请求都塞进同一套重流程，而是按清晰度、风险
 ├── REFERENCES.zh-CN.md        参考文献与技术引用（本文件）
 ├── LICENSE                    MIT 许可证
 ├── .gitignore                 忽略本地运行状态、Python 缓存与密钥
+├── CONTRIBUTING.md            英文贡献指南
+├── CONTRIBUTING.zh-CN.md      参与维护说明（中文）
+├── SECURITY.md                英文安全策略
+├── SECURITY.zh-CN.md          安全策略（中文）
+├── .github/                   CI 工作流、Issue 与 PR 模板
 ├── DESIGN.md                  设计取舍与来源（英文）
 ├── DESIGN.zh-CN.md            设计说明（本文件）
 ├── manifest.json              A 的机器可读伴随清单
@@ -205,6 +211,8 @@ python3 checks/verify_b.py out/prompt-foundry
 
 两个脚本都支持用 `--json` 输出机器可读结果。
 
+GitHub Actions 会在推送到 `main` 和 pull request 时运行这些检查、示例的 Node 测试与 `checks/check-kit.mjs`；见 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)。它们覆盖结构与夹具，不执行 B 四种路由的端到端模型行为。
+
 B 自带检查器：
 
 ```bash
@@ -228,6 +236,8 @@ python3 checks/run_checks.py foundry-run/<slug>
 | [`USAGE.zh-CN.md`](./USAGE.zh-CN.md) | 以仓库内示例交付物为参考的完整使用步骤 |
 | [`REFERENCES.zh-CN.md`](./REFERENCES.zh-CN.md) | 完整书目：22 篇论文与工程来源 |
 | [`GLOSSARY.zh-CN.md`](./GLOSSARY.zh-CN.md) | A、B 与随附示例中的术语解释 |
+| [`CONTRIBUTING.zh-CN.md`](./CONTRIBUTING.zh-CN.md) | 贡献流程、本地检查与 Pull Request 约定 |
+| [`SECURITY.zh-CN.md`](./SECURITY.zh-CN.md) | 支持的版本、安全范围与私密漏洞报告 |
 | [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/README.md) | 由 B 产出的一个完整 FOUNDRY 示例 |
 | [`LICENSE`](./LICENSE) | MIT 许可证条款 |
 | [`manifest.json`](./manifest.json) | A 的机器可读伴随清单 |
@@ -250,7 +260,7 @@ A 有意不把常驻群聊、无界多代理辩论、自动长期记忆写入与
 
 ## 🤝 参与维护
 
-本仓库现已公开，欢迎通过 [Issues](https://github.com/cloudy-wong/prompt-foundry-bootstrapper/issues) 与 Pull Request 提交问题、修复与建议。以下规则适用于所有改动：
+本仓库现已公开，欢迎通过 [Issues](https://github.com/cloudy-wong/prompt-foundry-bootstrapper/issues) 与 Pull Request 提交问题、修复与建议。完整流程见 [CONTRIBUTING.zh-CN.md](./CONTRIBUTING.zh-CN.md)，漏洞请按 [SECURITY.zh-CN.md](./SECURITY.zh-CN.md) 私密报告。以下规则适用于所有改动：
 
 1. 修改前先读 `AGENTS.md`、`ROUTER.md` 与相关模块。
 2. 保持渐进式披露。不要把模块、参考或检查折叠进入口或一条提示词。
@@ -270,7 +280,7 @@ A 有意不把常驻群聊、无界多代理辩论、自动长期记忆写入与
 
 ## 📜 许可证
 
-本项目采用 [MIT 许可证](./LICENSE) 发布。Copyright © 2026 cloudy-wong。
+本项目采用 [MIT 许可证](./LICENSE) 发布。Copyright © 2026 cloudy-wong。生成的 B 快照与随附示例目录各自附带一份许可证副本，便于单独分发。
 
 ## 📚 参考文献
 
