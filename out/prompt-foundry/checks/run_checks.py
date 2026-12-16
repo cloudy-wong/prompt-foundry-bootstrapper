@@ -10,6 +10,10 @@ Usage:
 Checks (stdlib only):
   * BRIEF.md, EVAL.md, manifest.json exist;
   * manifest.json must declare route (LITE/BUILD/FOUNDRY/META);
+  * when STATE.json exists (a controller-created run), its route and
+    execution_mode must match manifest.route and manifest.execution_mode; a
+    manifest cannot silently downgrade BUILD/FOUNDRY/META to LITE or ORCH to
+    SOLO;
   * manifest files exist relative to <run_dir>;
   * every T-id in BRIEF.md appears in EVAL.md (exact id match: T1 != T10;
     ids inside URLs are ignored);
