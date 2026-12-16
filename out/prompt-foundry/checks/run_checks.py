@@ -9,6 +9,7 @@ Usage:
 
 Checks (stdlib only):
   * BRIEF.md, EVAL.md, manifest.json exist;
+  * manifest.json must declare route (LITE/BUILD/FOUNDRY/META);
   * manifest files exist relative to <run_dir>;
   * every T-id in BRIEF.md appears in EVAL.md (exact id match: T1 != T10;
     ids inside URLs are ignored);
@@ -28,8 +29,23 @@ Checks (stdlib only):
     yourself and record the real exit code in EVAL.md), unless --run-task-checks
     is explicitly passed. That flag runs the declared commands in <run_dir>
     with the shell and a per-command timeout; use it only for trusted packages;
-    a missing route does not fail the structure checks for compatibility with
-    minimal packages, but it is reported in the warnings array;
+  * when manifest.json declares route BUILD/FOUNDRY/META, STATE.md must exist
+    and contain the runtime fields 目标 / 当前阶段 / 下一步 (or the equivalent
+    English Goal/Current stage/Next step labels). STATE.md is the execution
+    record, so a document-only package without it fails;
+  * when manifest.json declares route META, at least one task_checks entry must
+    declare an existing non-empty runnable 'script' (a code suffix such as
+    .py/.sh/.mjs/.js/.ts, or an executable with a #! entry). Documentation
+    files such as .md/.txt do not qualify: a prompt-system that only describes
+    a directory layout is rejected;
+  * when manifest.json declares execution_mode ORCH, orchestration/plan.json
+    must exist and checks/orchestrate.py must confirm a complete, valid
+    external-orchestration run: >=2 work sessions, >=1 independent verify
+    session, valid dependency topology (serial/parallel/hybrid), non-overlapping
+    concurrent write scopes, self-contained session briefs, every session done
+    with a recorded result, existing outputs and passing checks. STATE.md must
+    record the execution mode. execution_mode defaults to SOLO and accepts
+    SOLO/ORCH only;
   * at least one listed deliverable file is non-empty.
 
 Exit code 0 = all checks passed; 1 = one or more findings; 2 = usage error.
@@ -71,6 +87,16 @@ SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules"}
 META_FILES = {"BRIEF.md", "EVAL.md", "manifest.json"}
 TEMPLATE_DIR_NAMES = {"templates", "template"}
 ROUTES = {"LITE", "BUILD", "FOUNDRY", "META"}
+RUNNABLE_SCRIPT_SUFFIXES = {
+    ".py", ".sh", ".bash", ".zsh", ".js", ".mjs", ".cjs", ".ts",
+    ".rb", ".pl", ".php", ".ps1", ".cmd", ".bat",
+}
+EXECUTION_MODES = {"SOLO", "ORCH"}
+STATE_FIELD_PATTERNS = (
+    ("目标", re.compile(r"目标|\bgoal\b|\bobjective\b", re.IGNORECASE)),
+    ("当前阶段", re.compile(r"当前阶段|\bcurrent stage\b", re.IGNORECASE)),
+    ("下一步", re.compile(r"下一步|\bnext step\b|\bnext action\b", re.IGNORECASE)),
+)
 
 
 def read_text(path: Path) -> str:
@@ -192,6 +218,170 @@ def check_task_checks(root: Path, manifest: dict, eval_text: str | None) -> list
     return errors
 
 
+def check_runtime_mechanics(root: Path, manifest: dict) -> list[str]:
+    """Require the runtime record and a runnable mechanism for file packages."""
+    errors: list[str] = []
+    raw_route = manifest.get("route")
+    route = raw_route.strip().upper() if isinstance(raw_route, str) else None
+    if route not in {"BUILD", "FOUNDRY", "META"}:
+        return errors
+
+    state = root / "STATE.md"
+    if not state.is_file():
+        errors.append(
+            f"STATE.md is required for route {route}: record 目标 / 当前阶段 / 下一步 "
+            "(the runtime record is not optional documentation)"
+        )
+    else:
+        text = read_text(state)
+        missing = [label for label, pattern in STATE_FIELD_PATTERNS if not pattern.search(text)]
+        if missing:
+            errors.append("STATE.md is missing required runtime fields: " + ", ".join(missing))
+
+    if route == "META":
+        checks = manifest.get("task_checks")
+        has_runnable_script = False
+        if isinstance(checks, list):
+            for entry in checks:
+                if not isinstance(entry, dict):
+                    continue
+                script = entry.get("script")
+                if not isinstance(script, str) or not script.strip():
+                    continue
+                script_path = (root / script).resolve()
+                try:
+                    script_path.relative_to(root.resolve())
+                except ValueError:
+                    continue
+                if not (script_path.is_file() and script_path.stat().st_size > 0):
+                    continue
+                runnable = script_path.suffix.lower() in RUNNABLE_SCRIPT_SUFFIXES
+                if not runnable:
+                    try:
+                        with script_path.open("rb") as handle:
+                            runnable = handle.read(2) == b"#!"
+                    except OSError:
+                        runnable = False
+                if runnable:
+                    has_runnable_script = True
+                    break
+        if not has_runnable_script:
+            errors.append(
+                "META delivery requires at least one task_checks entry with an existing "
+                "non-empty runnable 'script' (code suffix like .py/.sh/.mjs, or a #! executable); "
+                "documentation files such as README.md do not qualify"
+            )
+    return errors
+
+
+def check_runtime_consistency(root: Path, manifest: dict) -> list[str]:
+    """When STATE.json is present, reject manifest route/mode downgrades."""
+    state_file = root / "STATE.json"
+    if not state_file.is_file():
+        return []
+    try:
+        state = json.loads(read_text(state_file))
+    except json.JSONDecodeError as exc:
+        return [f"STATE.json is not valid JSON: {exc}"]
+    if not isinstance(state, dict):
+        return ["STATE.json must contain a JSON object"]
+    errors: list[str] = []
+    state_route = state.get("route")
+    manifest_route = manifest.get("route")
+    if isinstance(state_route, str) and state_route.strip() and isinstance(manifest_route, str) and manifest_route.strip():
+        if state_route.strip().upper() != manifest_route.strip().upper():
+            errors.append(
+                f"STATE.json route {state_route!r} does not match manifest.route {manifest_route!r}"
+            )
+    state_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
+    raw_mode = manifest.get("execution_mode", "SOLO")
+    manifest_mode = raw_mode.strip().upper() if isinstance(raw_mode, str) and raw_mode.strip() else "SOLO"
+    if manifest_mode != state_mode:
+        errors.append(
+            f"STATE.json execution_mode {state_mode!r} does not match manifest.execution_mode {manifest_mode!r}"
+        )
+    return errors
+
+
+def check_orchestration(root: Path, manifest: dict) -> tuple[list[str], dict]:
+    """Validate ORCH execution mode via the sibling orchestrate.py controller."""
+    errors: list[str] = []
+    raw_mode = manifest.get("execution_mode", "SOLO")
+    mode = raw_mode.strip().upper() if isinstance(raw_mode, str) else None
+    if mode not in EXECUTION_MODES:
+        return [f"manifest.execution_mode must be one of {sorted(EXECUTION_MODES)}: {raw_mode!r}"], {}
+    info: dict = {"execution_mode": mode}
+    if mode != "ORCH":
+        return errors, info
+
+    plan_rel = manifest.get("orchestration", "orchestration/plan.json")
+    if not isinstance(plan_rel, str) or not plan_rel.strip():
+        errors.append("manifest.orchestration must be a non-empty path when execution_mode is ORCH")
+    else:
+        normalized_plan_rel = plan_rel.strip().replace("\\", "/")
+        if normalized_plan_rel.startswith("./"):
+            normalized_plan_rel = normalized_plan_rel[2:]
+        if normalized_plan_rel != "orchestration/plan.json":
+            errors.append(
+                "manifest.orchestration must be 'orchestration/plan.json' (the orchestrate.py controller uses this path)"
+            )
+        plan_path = (root / plan_rel).resolve()
+        try:
+            plan_path.relative_to(root.resolve())
+        except ValueError:
+            errors.append(f"manifest.orchestration escapes run_dir: {plan_rel}")
+        else:
+            if not plan_path.is_file():
+                errors.append(f"ORCH delivery requires orchestration plan file: {plan_rel}")
+
+    state = root / "STATE.md"
+    if not state.is_file():
+        errors.append("ORCH delivery requires STATE.md recording the execution mode")
+    else:
+        state_text = read_text(state)
+        if not re.search(r"execution[_ ]mode|执行模式", state_text, flags=re.IGNORECASE):
+            errors.append("STATE.md must record the execution mode (e.g. 执行模式：ORCH)")
+        elif "ORCH" not in state_text.upper():
+            errors.append("STATE.md must record execution mode ORCH")
+
+    controller = Path(__file__).with_name("orchestrate.py")
+    if not controller.is_file():
+        errors.append(f"checks/orchestrate.py is required to validate ORCH runs but was not found at {controller}")
+        return errors, info
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(controller), "check", str(root), "--complete", "--json"],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        errors.append(f"could not run orchestration check: {exc}")
+        return errors, info
+    payload = None
+    try:
+        payload = json.loads(proc.stdout)
+    except (json.JSONDecodeError, TypeError):
+        payload = None
+    if isinstance(payload, dict):
+        for item in payload.get("errors") or []:
+            errors.append(f"orchestration: {item}")
+        info["orchestration_sessions"] = len(payload.get("sessions") or [])
+        info["orchestration_complete"] = bool(payload.get("complete"))
+    else:
+        tail = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-600:]
+        errors.append("orchestration check did not return valid JSON" + (f": {tail}" if tail else ""))
+    if proc.returncode != 0 and not errors:
+        errors.append(f"orchestration check exited {proc.returncode}")
+    if proc.returncode == 0 and isinstance(payload, dict) and payload.get("ok") is False and not errors:
+        errors.append("orchestration check reported ok=false")
+    if not (isinstance(payload, dict) and payload.get("complete")):
+        if not errors:
+            errors.append("orchestration is not complete; all sessions must be done and verified")
+    return errors, info
+
+
 def load_manifest_files(root: Path, manifest: dict) -> tuple[list[Path], list[str]]:
     """Return resolved manifest entries and structural errors."""
     errors: list[str] = []
@@ -279,6 +469,10 @@ def main(argv: list[str] | None = None) -> int:
     stats["listed_files"] = len(listed)
     stats["non_meta_listed_files"] = sum(1 for p in listed if p.name not in META_FILES)
 
+    raw_route = manifest.get("route")
+    if not isinstance(raw_route, str) or not raw_route.strip():
+        errors.append("manifest.route is required for delivery packages (LITE/BUILD/FOUNDRY/META)")
+
     # T-id coverage between BRIEF and EVAL.
     brief = root / "BRIEF.md"
     ev = root / "EVAL.md"
@@ -300,14 +494,14 @@ def main(argv: list[str] | None = None) -> int:
 
     # Task-specific check declarations (route/task_checks) and EVAL evidence.
     errors.extend(check_task_checks(root, manifest, eval_text))
+    errors.extend(check_runtime_mechanics(root, manifest))
+    errors.extend(check_runtime_consistency(root, manifest))
+    orch_errors, orch_info = check_orchestration(root, manifest)
+    errors.extend(orch_errors)
+    stats.update(orch_info)
     checks = manifest.get("task_checks")
     stats["task_checks_declared"] = len(checks) if isinstance(checks, list) else 0
     warnings: list[str] = []
-    if manifest.get("route") is None:
-        warnings.append(
-            "manifest.route is not declared; task_checks enforcement is skipped. "
-            "Add route (LITE/BUILD/FOUNDRY/META) for delivery packages."
-        )
 
     # Placeholders.
     hits = collect_placeholders(root)
@@ -383,7 +577,9 @@ def main(argv: list[str] | None = None) -> int:
             "Missing/mismatched manifest entries: add the file or fix manifest.files. "
             "T-id errors: make each BRIEF T-id appear explicitly in EVAL.md (T1 is not satisfied by T10). "
             "Placeholder errors: replace TODO/TBD/FIXME/XXX/待补充 lines and unfilled {{...}} tokens with real content. "
-            "Task-check errors: declare name/command (and an existing script) in manifest.task_checks, run the command, and record the command plus real exit code in EVAL.md; or run this checker with --run-task-checks on a trusted package."
+            "Task-check errors: declare name/command (and an existing script) in manifest.task_checks, run the command, and record the command plus real exit code in EVAL.md; or run this checker with --run-task-checks on a trusted package. "
+            "Route/runtime errors: declare manifest.route (LITE/BUILD/FOUNDRY/META); add STATE.md with 目标/当前阶段/下一步 (or Goal/Current stage/Next step) for non-LITE deliveries; META deliveries also need a task_checks entry whose script exists, is non-empty, and is a runnable code file (not .md/.txt). "
+            "Orchestration errors: when manifest.execution_mode is ORCH, add orchestration/plan.json and session briefs/results, ensure STATE.md records the mode, finish every session, run `python checks/orchestrate.py check <run_dir> --complete` (>=2 work sessions, >=1 verify session, serial/parallel/hybrid topology, non-overlapping concurrent write scopes)."
         ) if errors else "",
         "task_check_results": task_check_results,
         "stats": stats,

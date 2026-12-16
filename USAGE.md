@@ -47,7 +47,7 @@ This is the usual starting point. Open a Harness session that has file read/writ
 
    You can ask in any language. Section 3 below gives a worked request for each route.
 
-3. B first reads `AGENTS.md` and `INDEX.md`, chooses a route (LITE / BUILD / FOUNDRY / META), and loads only the modules, playbooks, templates and checks it needs.
+3. B starts a run: it reads `AGENTS.md` and `INDEX.md`, chooses a route (LITE / BUILD / FOUNDRY / META) and execution mode (`SOLO` by default, `ORCH` for large or parallelizable work). For BUILD/FOUNDRY/META it runs `python3 checks/foundry_run.py init ...` to create `STATE.json`/`STATE.md`, advances only through `gate`, and loads and executes only the modules, playbooks, templates and checks it needs. This is an instruction to run the workspace, not to imitate its directory layout in the result.
 
 4. When the task produces files, B writes a run directory:
 
@@ -57,7 +57,10 @@ This is the usual starting point. Open a Harness session that has file read/writ
      <deliverables>  the report, code, analysis, plan or other requested files
      manifest.json   declared files, route and task checks
      EVAL.md         commands, exit codes and evidence for the acceptance tests
+     STATE.json      machine state managed by foundry_run.py (route/mode/stage/gates)
      STATE.md        progress, decisions and next steps
+     runtime.log.jsonl  append-only runtime and gate trace
+     orchestration/  ORCH plans, session briefs, results and launches (ORCH only)
    ```
 
 5. From inside `out/prompt-foundry/`, check the package with B's deterministic checker:
@@ -66,7 +69,17 @@ This is the usual starting point. Open a Harness session that has file read/writ
    python3 checks/run_checks.py foundry-run/<slug>
    ```
 
-   The checker validates the declared files, T-id coverage, placeholders and task-check declarations. It does **not** prove that the content is correct; `EVAL.md` records the real commands and results for task-specific checks.
+   The checker requires a declared `route`, then validates files, T-id coverage, placeholders and task-check declarations. For non-LITE routes it also requires `STATE.md` with `目标 / 当前阶段 / 下一步` (or English equivalents); for META it requires at least one `task_checks` entry with an existing, non-empty, runnable code `script` (not a `.md`/`.txt` document). It does **not** prove that the content is correct; `EVAL.md` records the real commands and results for task-specific checks.
+
+   The runtime controller is the authoritative stage gate:
+
+   ```bash
+   python3 checks/foundry_run.py status --slug <slug>
+   python3 checks/foundry_run.py gate --slug <slug>
+   python3 checks/foundry_run.py verify --slug <slug>
+   ```
+
+   `gate` actually runs task checks at `verify`/`package` and advances only on exit `0`. `verify` is the read-only final check for an external orchestrator or CI and requires a completed run. `python3 checks/foundry_run.py selftest` and `python3 checks/orchestrate.py selftest` exercise negative and mutation fixtures in temporary workspaces.
 
 The included example is one FOUNDRY-route result. The request that produced it was a multi-turn request for a DSH orchestration system for a multi-stage game project. A comparable one-sentence request is:
 
@@ -85,9 +98,14 @@ B picks the route; you do not choose it explicitly. Open [`out/prompt-foundry/`]
 | **LITE** | Rewrite "The project is completely finished, so there shouldn't be any problems" in a more professional way for a client email. | A directly usable rewrite in the reply; no run directory is forced. |
 | **BUILD** | Turn `inputs/sales.csv` into a Q3 review and deliver `report.md` plus 3 charts; compute revenue, orders, repeat-purchase rate and channel contribution so every number can be recomputed. | A run directory with `BRIEF.md`, the report and charts, any task-specific checks, `manifest.json` and `EVAL.md`. |
 | **FOUNDRY** | Help me prepare next week's board materials on whether we should enter a new overseas market. I only have scattered ideas and no agreed framing yet. | A decision-oriented artifact with assumptions, options, evidence, risks and a recommendation; complex work may compare multiple approaches and undergo independent verification. |
-| **META** | Build me a prompt system that turns a vague client request into a deliverable proposal; it should keep improving over time, not be one giant prompt. | A modular prompt-system workspace with a thin entry, routing, checks and tests, not a single long prompt. |
+| **META** | Build me a prompt system that turns a vague client request into a deliverable proposal; it should keep improving over time, not be one giant prompt. | A modular prompt-system workspace with a thin entry, routing, checks and tests — plus a runnable entry/check that was actually run; not a single long prompt and not a directory-only description. |
 
 The included deliverable in [`out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) is a FOUNDRY-route result. B can start a request as BUILD and later handle it as FOUNDRY if it turns out to be ambiguous, high-value or constraint-heavy. Adversarial requests (for example, asking for fabricated citations or a 100% guarantee) are governed by B's boundaries rather than by a separate route; see [`out/prompt-foundry/CASES.md`](./out/prompt-foundry/CASES.md).
+
+Execution modes are orthogonal to routes. `ORCH` is optional and is meant for work with multiple independently verifiable packages, context pressure or a clear parallel speed-up: `foundry_run.py init --execution-mode ORCH` and `modules/15-orchestrate.md` lead to `orchestration/plan.json`, self-contained session briefs, new top-level sessions (serial/parallel/hybrid), result records and an independent verify session managed by `checks/orchestrate.py`. In-session subagents do not substitute for those external sessions.
+
+> [!NOTE]
+> A and B are runtime protocols, not documentation templates. If you ask to "follow the AGENTS.md/INDEX.md/modules structure", the run still performs the task: ordinary file tasks get their own format and checks, and only a task that genuinely builds a prompt system uses the META route with a runnable mechanism and real run evidence.
 
 ## 4. Try the included example
 

@@ -27,7 +27,8 @@
 
 - 提供 LITE / BUILD / FOUNDRY / META 路由，以及 document / code / analysis / prompt-system 四类交付 playbook；LITE 可以只给直接回答，不强制所有请求走重流程。
 - 文件类任务在 `foundry-run/<slug>/` 留下 `BRIEF.md`、`EVAL.md`、`manifest.json` 与 `STATE.md`；非 LITE 交付至少声明一条 `task_checks`（含 `name`、`command`，可选 `script` 与 `evidence`）。
-- `checks/run_checks.py` 校验结构、manifest、T-id 覆盖与占位，默认不执行不可信交付包里的命令；任务专属检查由流程实际执行，并把真实命令与退出码记入 `EVAL.md`。
+- `checks/run_checks.py` 要求声明 route，并校验结构、manifest、T-id 覆盖与占位；非 LITE 路由还要求 `STATE.md`（目标/当前阶段/下一步或等价英文），META 还要求至少一条带可运行代码 `script` 的 `task_checks`。它默认不执行不可信交付包里的命令；任务专属检查由流程实际执行，并把真实命令与退出码记入 `EVAL.md`。
+- `checks/foundry_run.py` 管理非 LITE 的状态与阶段；`gate` 在 verify/package 实际执行声明的任务检查，`verify` 为外部编排器/CI 重新执行最终检查。`checks/orchestrate.py` 校验 ORCH 计划、会话结果与完成状态。两个控制器都提供带负例/变异夹具的 `selftest`。这些门禁能拦住缺失、篡改的产物和伪造的脚本声明，但不能证明语义正确，也不能阻止仍控制工作区的 agent 伪造状态。
 - 失败后的局部修补有轮次上限（最多 3 轮），没有改善时诚实停机并保留已得到的证据。
 
 ### 下限不包括
@@ -59,6 +60,7 @@
 - **证据与数据**：没有工具或网络就不能假装搜索或测试；无法访问的数据不能变成已验证事实；未核验内容必须标记为未验证。
 - **预算与时间**：更多候选、更多独立验证与更多轮修复都需要真实模型调用。预算不足可能降低质量，但不会取消下限的诚实报告义务。
 - **任务类型**：需要真实外部操作、法律或医疗等高风险确定性结论、或超出资料范围的任务，不能靠提示词系统消除风险。
+- **模型遵循度**：A 与 B 明确声明自己是运行机制，B 的控制器/检查器会强制 route、状态、可执行任务检查与 ORCH 完成条件。但模型仍可能仿写目录、跳过步骤，或在仍控制工作区时写出看似合理的状态与脚本。脚本能降低被误导的概率，但不能替代独立验收。
 
 ### 无论怎样配置都无法达到
 
@@ -75,7 +77,8 @@
 | Python | 3.9+；检查脚本只用标准库 |
 | A 的写边界 | 运行 A 时只写 `out/` 与 `work/` |
 | 人工确认 | 外部发布、删除或覆盖重要文件、花费、凭据、修改核心规则 |
-| B 文件类交付 | `BRIEF.md`、`EVAL.md`、`manifest.json`、`STATE.md`；非 LITE 至少一条 `task_checks` |
+| B 文件类交付 | `BRIEF.md`、`EVAL.md`、`manifest.json`、`STATE.md`，并声明 `manifest.route`；非 LITE 至少一条 `task_checks`；META 至少一条带可运行代码 `script` 的 `task_checks` |
+| B 运行时 | `checks/foundry_run.py`（`init/candidate/status/gate/verify/stop/selftest`）；ORCH 另用 `checks/orchestrate.py` 与 `orchestration/` 计划/结果 |
 | 修复轮次 | 局部修补最多 3 轮 |
 | 示例编排器 | 默认全局上限 24 个顶层会话、3,500,000 token；该默认值只属于示例，不约束 A 或 B |
 

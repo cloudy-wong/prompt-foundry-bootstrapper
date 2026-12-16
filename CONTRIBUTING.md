@@ -42,6 +42,7 @@ GitHub Actions runs the same checks on pushes to `main` and on pull requests. In
 ## Change rules
 
 - Keep the workspace progressive: thin entry points, explicit routing, on-demand modules and checks in scripts. Do not fold A or B into one large prompt.
+- Keep the runtime-first rule: entries must stay executable protocols that explicitly forbid imitating their directory layout; non-LITE runs use the programmatic controller and never trust model self-report alone. When changing B's checker, controllers, ORCH mode or this rule, sync `templates/B_RUN_CHECKS.py`, `templates/B_FOUNDRY_RUN.py`, `templates/B_ORCHESTRATE.py`, ORCH templates, `templates/B_AGENTS.md.template`, the `out/prompt-foundry/` snapshot and the selftests/fixtures in `verify_a.py`/`verify_b.py`.
 - Do not modify the builder kit during a run of A. Maintainer changes happen between runs.
 - Keep B self-contained. B's user docs and files must use paths relative to B and must not reference the builder's output path or build process.
 - If you change A's contract, generation instructions or B's structure, update the generated [`out/prompt-foundry/`](./out/prompt-foundry/) snapshot, its manifest, the affected checks and the documentation together. Do not hand-edit the snapshot merely to hide a failing check.

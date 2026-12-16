@@ -52,6 +52,11 @@ REQUIRED_TEMPLATES = [
     "templates/B_BRIEF.md.template",
     "templates/B_EVAL.md.template",
     "templates/B_MANIFEST.json.template",
+    "templates/B_FOUNDRY_RUN.py",
+    "templates/B_ORCHESTRATE.py",
+    "templates/B_ORCH_PLAN.json.template",
+    "templates/B_SESSION.md.template",
+    "templates/B_SESSION_RESULT.json.template",
     "templates/B_RUN_CHECKS.py",
 ]
 REQUIRED_CHECKS = ["checks/papers.json", "checks/verify_b.py", "checks/verify_a.py"]
@@ -62,6 +67,10 @@ PLACEHOLDER_RE = re.compile(
 
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
+
+
+def regex_hit(text: str, pattern: str) -> bool:
+    return re.search(pattern, text, flags=re.IGNORECASE | re.MULTILINE) is not None
 
 
 def check_template_checker(script: Path) -> tuple[bool, str]:
@@ -75,7 +84,7 @@ def check_template_checker(script: Path) -> tuple[bool, str]:
         (valid / "EVAL.md").write_text("# EVAL\n\n- T1: 通过\n", encoding="utf-8")
         (valid / "report.md").write_text("# Report\n\nok\n", encoding="utf-8")
         (valid / "manifest.json").write_text(
-            json.dumps({"files": ["BRIEF.md", "EVAL.md", "report.md"]}, ensure_ascii=False, indent=2),
+            json.dumps({"route": "LITE", "files": ["BRIEF.md", "EVAL.md", "report.md"]}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
         try:
@@ -95,7 +104,92 @@ def check_template_checker(script: Path) -> tuple[bool, str]:
             return False, "invalid fixture unexpectedly passed"
         if not (i.stdout or i.stderr):
             return False, "invalid fixture failed without explanation"
-        return True, "help/valid/invalid fixture checks passed"
+
+        no_route = base / "no_route"
+        shutil.copytree(valid, no_route)
+        data = json.loads((no_route / "manifest.json").read_text(encoding="utf-8"))
+        data.pop("route", None)
+        (no_route / "manifest.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        nr = subprocess.run([python, str(script), str(no_route)], cwd=str(ROOT), capture_output=True, text=True, timeout=20)
+        if nr.returncode == 0:
+            return False, "fixture without manifest.route unexpectedly passed"
+        if "route" not in (nr.stdout or nr.stderr):
+            return False, "no-route failure did not identify manifest.route"
+
+        meta = base / "meta_valid"
+        meta.mkdir()
+        (meta / "BRIEF.md").write_text(
+            "# BRIEF\n\n## 验收测试\n- T1: mechanism_check.py runs and exits 0\n",
+            encoding="utf-8",
+        )
+        (meta / "EVAL.md").write_text(
+            "# EVAL\n\n## 验收结果\n- T1: 通过；python mechanism_check.py 退出码 0\n",
+            encoding="utf-8",
+        )
+        (meta / "STATE.md").write_text(
+            "# STATE\n\n- 目标：验证 META 交付的运行机制\n- 当前阶段：交付\n- 下一步：运行检查\n",
+            encoding="utf-8",
+        )
+        (meta / "mechanism_check.py").write_text(
+            "#!/usr/bin/env python3\nprint('mechanism ok')\n", encoding="utf-8"
+        )
+        manifest = {
+            "route": "META",
+            "files": ["BRIEF.md", "EVAL.md", "STATE.md", "mechanism_check.py"],
+            "task_checks": [
+                {
+                    "name": "runnable mechanism",
+                    "command": "python mechanism_check.py",
+                    "script": "mechanism_check.py",
+                    "evidence": "python mechanism_check.py",
+                }
+            ],
+        }
+        (meta / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        mv = subprocess.run([python, str(script), str(meta)], cwd=str(ROOT), capture_output=True, text=True, timeout=20)
+        if mv.returncode != 0:
+            return False, f"META fixture with STATE.md and runnable script failed: {(mv.stdout or mv.stderr)[:400]}"
+
+        build_no_state = base / "build_no_state"
+        shutil.copytree(meta, build_no_state)
+        (build_no_state / "STATE.md").unlink()
+        data = json.loads((build_no_state / "manifest.json").read_text(encoding="utf-8"))
+        data["route"] = "BUILD"
+        data["files"] = [f for f in data["files"] if f != "STATE.md"]
+        (build_no_state / "manifest.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        ns = subprocess.run([python, str(script), str(build_no_state)], cwd=str(ROOT), capture_output=True, text=True, timeout=20)
+        if ns.returncode == 0:
+            return False, "BUILD fixture without STATE.md unexpectedly passed"
+        if "STATE.md" not in (ns.stdout or ns.stderr):
+            return False, "BUILD no-STATE failure did not identify STATE.md"
+
+        no_script = base / "meta_no_script"
+        shutil.copytree(meta, no_script)
+        data = json.loads((no_script / "manifest.json").read_text(encoding="utf-8"))
+        data["task_checks"][0].pop("script", None)
+        (no_script / "manifest.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        nscr = subprocess.run([python, str(script), str(no_script)], cwd=str(ROOT), capture_output=True, text=True, timeout=20)
+        if nscr.returncode == 0:
+            return False, "META fixture without a runnable script unexpectedly passed"
+        if "script" not in (nscr.stdout or nscr.stderr):
+            return False, "META no-script failure did not identify the missing script"
+
+        doc_script = base / "meta_doc_script"
+        shutil.copytree(meta, doc_script)
+        (doc_script / "README.md").write_text("# README\n\nDocumentation only.\n", encoding="utf-8")
+        data = json.loads((doc_script / "manifest.json").read_text(encoding="utf-8"))
+        data["task_checks"][0]["script"] = "README.md"
+        data["files"].append("README.md")
+        (doc_script / "manifest.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        dsr = subprocess.run([python, str(script), str(doc_script)], cwd=str(ROOT), capture_output=True, text=True, timeout=20)
+        if dsr.returncode == 0:
+            return False, "META fixture with a Markdown file as its runnable script unexpectedly passed"
+        if "script" not in (dsr.stdout or dsr.stderr):
+            return False, "META doc-script failure did not identify the non-runnable script"
+
+        return True, "help/valid/invalid/route/STATE/META runtime fixtures passed"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -189,6 +283,62 @@ def main(argv: list[str] | None = None) -> int:
         ok, detail = check_template_checker(template_checker)
         add("A12", "模板检查器通过有效/无效 fixture", ok, detail)
 
+    template_runtime = ROOT / "templates/B_FOUNDRY_RUN.py"
+    if template_runtime.is_file():
+        try:
+            rh = subprocess.run(
+                [sys.executable, str(template_runtime), "--help"],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            rs = subprocess.run(
+                [sys.executable, str(template_runtime), "selftest"],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            add(
+                "A17",
+                "模板运行控制器 --help/selftest",
+                rh.returncode == 0 and rs.returncode == 0,
+                f"--help exit {rh.returncode}; selftest exit {rs.returncode}",
+            )
+        except Exception as exc:  # noqa: BLE001
+            add("A17", "模板运行控制器 --help/selftest", False, str(exc))
+    else:
+        add("A17", "模板运行控制器 --help/selftest", False, "templates/B_FOUNDRY_RUN.py missing")
+
+    template_orchestrator = ROOT / "templates/B_ORCHESTRATE.py"
+    if template_orchestrator.is_file():
+        try:
+            oh = subprocess.run(
+                [sys.executable, str(template_orchestrator), "--help"],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            os_ = subprocess.run(
+                [sys.executable, str(template_orchestrator), "selftest"],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            add(
+                "A19",
+                "模板编排控制器 --help/selftest",
+                oh.returncode == 0 and os_.returncode == 0,
+                f"--help exit {oh.returncode}; selftest exit {os_.returncode}",
+            )
+        except Exception as exc:  # noqa: BLE001
+            add("A19", "模板编排控制器 --help/selftest", False, str(exc))
+    else:
+        add("A19", "模板编排控制器 --help/selftest", False, "templates/B_ORCHESTRATE.py missing")
+
     # External pattern seed should point at sources, not silently become paper evidence.
     ext = ROOT / "seed/06-external-patterns.md"
     if ext.is_file():
@@ -238,6 +388,66 @@ def main(argv: list[str] | None = None) -> int:
             add("A14", "A manifest 完整", False, str(exc))
     else:
         add("A14", "A manifest 完整", False, "manifest.json missing")
+
+    behavior_sources = [
+        ROOT / "AGENTS.md",
+        ROOT / "ROUTER.md",
+        ROOT / "modules/00-builder-contract.md",
+        ROOT / "modules/10-build-b.md",
+        ROOT / "seed/01-b-contract.md",
+        ROOT / "seed/02-architecture.md",
+        ROOT / "templates/B_AGENTS.md.template",
+    ]
+    behavior_pool = "\n\n".join(read_text(p) for p in behavior_sources if p.is_file())
+    ok_behavior = bool(
+        regex_hit(behavior_pool, r"运行协议|运行机制")
+        and regex_hit(
+            behavior_pool,
+            r"(?:禁止|不得|不要)[^\n]{0,40}(?:仿制|复制|照搬|仿照)|文档组织参考|排版模板",
+        )
+    )
+    add(
+        "A15",
+        "A 声明运行机制并非文档模板",
+        ok_behavior,
+        "runtime protocol and anti-mimicry rule present" if ok_behavior else "runtime protocol or anti-mimicry rule missing",
+    )
+    template_entry = ROOT / "templates/B_AGENTS.md.template"
+    template_text = read_text(template_entry) if template_entry.is_file() else ""
+    ok_template = bool(
+        regex_hit(template_text, r"运行协议|运行机制")
+        and regex_hit(template_text, r"STATE\.md")
+        and regex_hit(template_text, r"(?:不要|禁止|不得)[^\n]{0,40}(?:仿制|复制|照搬|仿照)")
+    )
+    add(
+        "A16",
+        "模板入口声明运行协议、状态与反仿写",
+        ok_template,
+        "template entry carries the runtime rule" if ok_template else "template entry missing runtime rule",
+    )
+    ok_controller = bool(
+        regex_hit(behavior_pool, r"checks/foundry_run\.py")
+        and regex_hit(behavior_pool, r"init|candidate")
+        and regex_hit(behavior_pool, r"gate")
+        and regex_hit(behavior_pool, r"verify")
+    )
+    add(
+        "A18",
+        "A 合同要求可执行运行控制器",
+        ok_controller,
+        "foundry_run controller contract present" if ok_controller else "controller contract missing",
+    )
+    ok_orch_contract = bool(
+        regex_hit(behavior_pool, r"15-orchestrate\.md")
+        and regex_hit(behavior_pool, r"orchestrate\.py")
+        and regex_hit(behavior_pool, r"\bORCH\b")
+    )
+    add(
+        "A20",
+        "A 合同要求 ORCH 外部编排",
+        ok_orch_contract,
+        "ORCH contract present" if ok_orch_contract else "ORCH contract missing",
+    )
 
     ok = not errors
     if args.json:

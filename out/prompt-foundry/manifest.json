@@ -1,10 +1,11 @@
 {
   "name": "prompt-foundry",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "AGENTS.md",
   "index": "INDEX.md",
   "license": "MIT",
-  "description": "自包含的渐进式提示词生产系统：薄入口 + 路由索引 + 阶段模块 + 交付类型 playbook + 确定性检查脚本 + 文件状态。",
+  "description": "自包含的渐进式提示词生产系统：薄入口 + 路由索引 + 阶段模块 + 交付类型 playbook + 程序化运行控制器 + 确定性检查脚本 + 文件状态；支持 SOLO 与 ORCH 外部多会话（串联/并行）执行模式。",
+  "execution_modes": ["SOLO", "ORCH"],
   "files": [
     "AGENTS.md",
     "INDEX.md",
@@ -14,6 +15,7 @@
     "manifest.json",
     "modules/00-intent.md",
     "modules/10-contract.md",
+    "modules/15-orchestrate.md",
     "modules/20-plan.md",
     "modules/30-produce.md",
     "modules/40-verify.md",
@@ -27,10 +29,20 @@
     "references/paper-methods.md",
     "templates/BRIEF.md",
     "templates/EVAL.md",
+    "templates/ORCH_PLAN.json",
+    "templates/SESSION.md",
+    "templates/SESSION_RESULT.json",
+    "checks/orchestrate.py",
+    "checks/foundry_run.py",
     "checks/run_checks.py"
   ],
   "checks": [
+    "python checks/foundry_run.py --help",
+    "python checks/foundry_run.py selftest",
+    "python checks/orchestrate.py --help",
+    "python checks/orchestrate.py selftest",
     "python checks/run_checks.py --help",
-    "python checks/run_checks.py foundry-run/<slug>"
+    "python checks/run_checks.py foundry-run/<slug>",
+    "python checks/foundry_run.py verify --slug <slug>"
   ]
 }

@@ -37,6 +37,9 @@ A 不替用户完成某个一次性任务，也不是一条完整提示词。它
 > [!IMPORTANT]
 > A 有意保持薄入口。`AGENTS.md` 是入口，`ROUTER.md` 是加载地图；其余文件只在当前阶段需要时加载。执行 A 时只写 `out/` 与 `work/`，造厂套件（`AGENTS.md`、`ROUTER.md`、`modules/`、`seed/`、`templates/`、`checks/`、`DESIGN.md`、`DESIGN.zh-CN.md`）是只读资产。
 
+> [!WARNING]
+> A 与 B 是**运行机制，不是文档模板**。它们的文件规定 Harness 现在要执行什么（路由、写状态、产出、检查、交接），不是要复制到其他交付物里的目录样式。把这些文件重新整理成相似目录并不算运行。B 的检查器会拒绝未声明 route 的交付、缺少 `STATE.md` 的非 LITE 交付，以及没有可运行代码 `task_checks` 脚本的 META 交付。
+
 ## ⚡ 快速开始
 
 ### 获取代码
@@ -55,7 +58,7 @@ cd prompt-foundry-bootstrapper
    按 AGENTS.md 执行：<你的一句话需求>
    ```
 
-3. B 先读 `AGENTS.md` 与 `INDEX.md`，再按当前任务加载路由、playbook、模板与检查。
+3. B 开始一次运行：先读 `AGENTS.md` 与 `INDEX.md`，选择路由与执行模式；`BUILD/FOUNDRY/META` 先运行 `python checks/foundry_run.py init ...` 建立 `foundry-run/<slug>/STATE.json` 与 `STATE.md`，只用 `gate` 推进阶段，再加载并执行当前需要的模块、playbook、模板与检查。
 
 不需要手工挑文件，也不用预先读完全部模块。
 
@@ -114,6 +117,8 @@ A 按显式阶段推进：路由决定当前阶段该读什么，状态文件记
 B 不是 A 的文字副本，而是一个新的、可整体搬走的工作区，继承同一组运行原则：
 
 - **薄入口 + 显式路由。** `AGENTS.md` 写身份、边界与完成条件；`INDEX.md` 把触发条件映射到模块。
+- **运行协议先于目录形态。** 入口先驱动路由与状态落盘，再执行、检查与交接，并明确禁止仿写其目录布局；交付物是提示词系统时，必须有可运行机制与真实运行证据。
+- **程序化运行与外部复核。** 非 LITE 运行由 `checks/foundry_run.py` 承载阶段状态机；`verify`/`package` 的 gate 会实际执行 `run_checks.py --run-task-checks` 与声明的任务检查。只读的 `verify` 命令让外部编排器或 CI 做最终复核。任务过大或可并行时可用 `ORCH` 执行模式，由 `checks/orchestrate.py` 管理新的顶层会话、显式计划、任务书/结果与独立验证会话。
 - **渐进式披露。** 只加载当前路由、playbook 与参考；22 篇论文的方法库按需读取。
 - **契约先于生成。** 文件类任务先写 `BRIEF.md` 与验收测试（`T1…`）；复杂任务保留真正不同的候选，并按验收项择优。
 - **确定性检查。** `checks/run_checks.py` 检查交付包结构、清单条目、T-id 覆盖与占位。任务专属的计算和测试要声明并记录，不靠模型的主观判断。
@@ -221,7 +226,19 @@ python3 checks/run_checks.py --help
 python3 checks/run_checks.py foundry-run/<slug>
 ```
 
-它检查交付包声明的文件、T-id 覆盖、占位与 task_checks 声明。它**不能证明内容正确**；语义质量仍取决于本次运行的独立验证、真实工具证据和你的验收。任务专属命令与真实退出码记录在 `EVAL.md`。
+它要求交付包声明 `route`，并检查声明的文件、T-id 覆盖、占位与 task_checks 声明；对非 LITE 路由还要求 `STATE.md` 包含“目标 / 当前阶段 / 下一步”（或等价英文），对 META 路由还要求至少一条 `task_checks` 声明了存在、非空且可运行的代码 `script`（如 `.py`/`.sh`/`.mjs`，不接受 `.md`/`.txt`）。它**不能证明内容正确**；语义质量仍取决于本次运行的独立验证、真实工具证据和你的验收。任务专属命令与真实退出码记录在 `EVAL.md`。
+
+B 还自带运行控制器：
+
+```bash
+cd out/prompt-foundry
+python3 checks/foundry_run.py --help
+python3 checks/foundry_run.py selftest
+python3 checks/orchestrate.py --help
+python3 checks/orchestrate.py selftest
+```
+
+`foundry_run.py` 管理状态与阶段 gate，并运行负例/变异自测；`orchestrate.py` 校验 ORCH 计划与会话结果。外部编排器或 CI 可要求 `python3 checks/foundry_run.py verify --slug <slug>` 退出 `0`；它会重新执行最终检查，而不是相信 `EVAL.md`。
 
 ## 📖 文档导航
 

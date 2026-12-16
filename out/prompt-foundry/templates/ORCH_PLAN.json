@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "mode": "ORCH",
+  "slug": "{{slug}}",
+  "topology": "parallel",
+  "reason": "{{为什么需要外部编排：规模 / 上下文 / 并行提速；写清触发证据}}",
+  "budget": {
+    "max_sessions": 6,
+    "max_total_tokens": 400000,
+    "max_total_seconds": 3600
+  },
+  "sessions": [
+    {
+      "id": "w1",
+      "kind": "work",
+      "title": "{{工作包 1 的一句话标题}}",
+      "depends_on": [],
+      "brief": "orchestration/sessions/w1.md",
+      "inputs": ["BRIEF.md"],
+      "outputs": ["parts/w1/result.md"],
+      "write_scope": ["parts/w1/"],
+      "acceptance": ["T1"],
+      "budget": {
+        "max_attempts": 2,
+        "max_tokens": 80000,
+        "max_tool_calls": 30,
+        "max_seconds": 900
+      }
+    },
+    {
+      "id": "w2",
+      "kind": "work",
+      "title": "{{工作包 2 的一句话标题}}",
+      "depends_on": [],
+      "brief": "orchestration/sessions/w2.md",
+      "inputs": ["BRIEF.md"],
+      "outputs": ["parts/w2/result.md"],
+      "write_scope": ["parts/w2/"],
+      "acceptance": ["T2"],
+      "budget": {
+        "max_attempts": 2,
+        "max_tokens": 80000,
+        "max_tool_calls": 30,
+        "max_seconds": 900
+      }
+    },
+    {
+      "id": "v1",
+      "kind": "verify",
+      "title": "独立验收全部工作包与集成结果",
+      "depends_on": ["w1", "w2"],
+      "brief": "orchestration/sessions/v1.md",
+      "inputs": ["BRIEF.md", "parts/w1/result.md", "parts/w2/result.md"],
+      "outputs": ["verification/v1/report.md"],
+      "write_scope": ["verification/v1/"],
+      "acceptance": ["T1", "T2"],
+      "budget": {
+        "max_attempts": 2,
+        "max_tokens": 60000,
+        "max_tool_calls": 25,
+        "max_seconds": 900
+      }
+    }
+  ]
+}

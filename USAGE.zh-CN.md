@@ -47,7 +47,7 @@ out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/
 
    需求可以用任何语言写。下文第 3 节给出每种路由的示例请求。
 
-3. B 先读 `AGENTS.md` 与 `INDEX.md`，选择路由（LITE / BUILD / FOUNDRY / META），再只加载当前需要的模块、playbook、模板与检查。
+3. B 开始一次运行：先读 `AGENTS.md` 与 `INDEX.md`，选择路由（LITE / BUILD / FOUNDRY / META）与执行模式（默认 `SOLO`；任务过大或可并行时用 `ORCH`）。BUILD/FOUNDRY/META 先运行 `python3 checks/foundry_run.py init ...` 建立 `STATE.json`/`STATE.md`，只用 `gate` 推进阶段，再加载并执行当前需要的模块、playbook、模板与检查。这是启动运行，不是要在交付物里仿写它的目录结构。
 
 4. 会产出文件的任务会在下面位置留下一个 run 目录：
 
@@ -57,7 +57,10 @@ out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/
      <交付物>        报告、代码、分析、计划或其他被要求产出的文件
      manifest.json   声明的文件、路由与任务专属检查
      EVAL.md         验收测试对应的命令、退出码与证据
+     STATE.json      foundry_run.py 管理的机器状态（路由/模式/阶段/gate）
      STATE.md        进度、决策与下一步
+     runtime.log.jsonl  运行时与 gate 的追加日志
+     orchestration/  ORCH 计划、会话任务书、结果与启动语（仅 ORCH）
    ```
 
 5. 在 `out/prompt-foundry/` 中运行 B 自带的确定性检查：
@@ -66,7 +69,17 @@ out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/
    python3 checks/run_checks.py foundry-run/<slug>
    ```
 
-   它会检查声明的文件、T-id 覆盖、占位与 task_checks 声明。它**不能证明内容正确**；任务专属检查的真实命令与结果记录在 `EVAL.md`。
+   它先要求声明 `route`，再检查文件、T-id 覆盖、占位与 task_checks 声明；对非 LITE 路由还要求 `STATE.md` 包含“目标 / 当前阶段 / 下一步”（或等价英文），对 META 路由还要求至少一条 `task_checks` 声明了存在、非空且可运行的代码 `script`（不能是 `.md`/`.txt` 文档）。它**不能证明内容正确**；任务专属检查的真实命令与结果记录在 `EVAL.md`。
+
+   阶段门由运行控制器负责：
+
+   ```bash
+   python3 checks/foundry_run.py status --slug <slug>
+   python3 checks/foundry_run.py gate --slug <slug>
+   python3 checks/foundry_run.py verify --slug <slug>
+   ```
+
+   `gate` 在 verify/package 阶段实际执行任务检查，退出 0 才推进；`verify` 是给外部编排器或 CI 的只读最终复核，要求运行已完成。`python3 checks/foundry_run.py selftest` 与 `python3 checks/orchestrate.py selftest` 会在临时工作区运行负例与变异测试。
 
 仓库里附带的示例就是一次 FOUNDRY 路由的产出。它来自一个多轮需求：为多阶段游戏项目设计一套 DSH 编排系统。一条相近的一句话需求可以写成：
 
@@ -85,9 +98,14 @@ B 会自行选择路由，不需要你预先指定。在 Harness 会话中打开
 | **LITE** | 把“项目已经全部做完了，应该没有什么问题”改得更专业，给客户发邮件用。 | 直接在回复里给出可用的改写；不强制生成 run 目录。 |
 | **BUILD** | 把 `inputs/sales.csv` 做成 Q3 复盘，交付 `report.md` 和 3 张图；计算收入、订单数、复购率与渠道贡献，所有数字都要能复算。 | run 目录里有 `BRIEF.md`、报告与图表、任务专属检查、`manifest.json` 与 `EVAL.md`。 |
 | **FOUNDRY** | 帮我准备下周的董事会材料，主题是我们要不要在海外开新市场。现在只有一些零散想法，还没统一口径。 | 面向决策的成品：假设、选项、证据、风险与建议；复杂任务会比较多条路线并做独立验证。 |
-| **META** | 给我做一个提示词系统，能把客户的一句模糊需求变成可交付的提案；要能持续改进，别给我一条大提示词。 | 渐进式模块化提示词系统：薄入口、路由、检查与测试，而不是一条大提示词。 |
+| **META** | 给我做一个提示词系统，能把客户的一句模糊需求变成可交付的提案；要能持续改进，别给我一条大提示词。 | 渐进式模块化提示词系统：薄入口、路由、检查与测试，并带实际运行过的可运行入口/检查；不是一条大提示词，也不是只有目录说明。 |
 
 仓库里的 [`shenzhen-ai-orchestrator`](./out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/) 示例也是一次 FOUNDRY 路由的结果。B 可能先按 BUILD 开始，发现需求模糊、价值高或约束复杂后再按 FOUNDRY 处理。对抗性需求（例如要求伪造引用或承诺 100% 成功）由 B 的边界处理，不另设路由；行为用例见 [`out/prompt-foundry/CASES.md`](./out/prompt-foundry/CASES.md)。
+
+执行模式与路由正交。`ORCH` 是可选的，适用于有多个可独立验收工作包、上下文压力或明显并行提速的任务：`foundry_run.py init --execution-mode ORCH` 与 `modules/15-orchestrate.md` 会落到 `orchestration/plan.json`、自包含会话任务书、新的顶层会话（串联/并行/混合）、结果记录与独立 verify 会话，由 `checks/orchestrate.py` 管理。会话内子代理不能替代这些外部会话。
+
+> [!NOTE]
+> A 与 B 是运行机制，不是文档模板。即使用户说“照 AGENTS.md/INDEX.md/modules 的结构来”，这次运行也要完成真正任务：普通文件任务用它们自己的格式与检查；只有当任务确实要造提示词系统时，才走 META 路由并交付可运行机制与实际运行证据。
 
 ## 4. 试用仓库里的示例
 

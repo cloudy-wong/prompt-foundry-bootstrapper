@@ -6,9 +6,17 @@
   "files": [
     "AGENTS.md",
     "INDEX.md",
-    "README.md"
+    "README.md",
+    "modules/15-orchestrate.md",
+    "checks/foundry_run.py",
+    "checks/orchestrate.py",
+    "checks/run_checks.py"
   ],
   "checks": [
+    "python checks/foundry_run.py --help",
+    "python checks/foundry_run.py selftest",
+    "python checks/orchestrate.py --help",
+    "python checks/orchestrate.py selftest",
     "python checks/run_checks.py --help"
   ]
 }

@@ -4,6 +4,9 @@
 # Runtime directories produced by the included example
 runs/
 
+# Local foundry-run outputs (not synced to remote)
+out/prompt-foundry/foundry-run/
+
 # Python
 __pycache__/
 *.py[cod]

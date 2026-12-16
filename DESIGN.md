@@ -25,13 +25,17 @@ Not every request needs multiple agents or a long loop. B routes tasks into LITE
 
 The entry is not responsible for remembering every decision; `INDEX.md` (in A, `ROUTER.md`) describes "what to load now", and the state file describes "what has been done". Control flow is explicit, state can be rebuilt, and checkpoints can be resumed, matching the 12-Factor Agents idea of owning control flow and stateless reducers.
 
+This also mitigates a common misreading: a progressive workspace can look like a reference for how to organize documents rather than a runtime mechanism to execute. The entry therefore states an executable protocol first (route → write state → load → produce → check → hand off) and explicitly forbids imitating its directory layout. When the deliverable is itself a prompt system, the contract requires a runnable mechanism and real run evidence, and B's checker enforces `STATE.md` and a runnable META `task_checks` script. Directory structure is the carrier, not the deliverable.
+
+Executable control goes further: non-LITE runs carry a stage machine in `checks/foundry_run.py`, gates actually execute declared task checks, and a read-only `verify` re-runs final checks for an external orchestrator or CI. `ORCH` is a separate execution mode implemented by `checks/orchestrate.py`: it records plans, self-contained session briefs and results, supports serial/parallel/hybrid execution in new top-level sessions and requires an independent verify session. This raises the cost of false completion; it does not remove the need for semantic and independent acceptance.
+
 ### 2.3 Progressive disclosure
 
 Resident information is only the entry and index; module bodies, references, templates and scripts are loaded when triggered. Agent Skills' three-level disclosure (metadata → SKILL.md body → references/scripts) is the standardized form of this pattern; A/B's module headers and INDEX are a harness-neutral implementation. The optional thin `SKILL.md` is only an adapter and does not copy the body.
 
 ### 2.4 Determinism to scripts, semantics to the model
 
-File existence, manifests, placeholders, links, T-id coverage, data recomputation and code tests are decided by scripts; the model handles requirement interpretation, writing, candidate comparison and risk judgement. A script's exit code is thus a hard boundary that the model cannot cross with "I think it's fine". B's `checks/run_checks.py` is the runtime carrier of this principle; `verify_b.py` exercises it with one valid and one invalid fixture.
+File existence, manifests, placeholders, links, T-id coverage, data recomputation and code tests are decided by scripts; the model handles requirement interpretation, writing, candidate comparison and risk judgement. A script's exit code is thus a hard boundary that the model cannot cross with "I think it's fine". B's `checks/run_checks.py` is the runtime carrier of this principle; `verify_b.py` exercises it with valid/invalid fixtures and route/STATE/META-runtime cases.
 
 ### 2.5 Contract before generation, independent verification before delivery
 
@@ -44,6 +48,8 @@ Turn a failure into short feedback, change only the smallest location the failur
 ### 2.7 Single writer + limited subagents
 
 Anthropic's multi-agent research system is effective for "breadth-first, parallelizable retrieval/investigation", but Cognition warns that if multiple subagents make implicit decisions, their final merged products can contradict each other. B therefore gives one main thread final writes and synthesis by default; subagents only do independent research, read-only review, independent verification or independent sub-artifacts, returning results as compressed summaries or files. Parallel writes are used only when the main thread merges and re-verifies.
+
+ORCH is not in-session subagent fan-out. It is an execution mode with new top-level sessions, explicit budgets, non-overlapping write scopes, per-session briefs/results and a separate verify session. Workers must not recursively orchestrate. The main thread remains the integrator and final writer; the verification session is deliberately independent.
 
 ### 2.8 Context compaction, structured notes and restatement
 
@@ -60,6 +66,7 @@ Start with a lightweight preflight (feasibility, permissions, obvious safety ris
 - **Hidden states, weight training and geometric computation as the core.** The papers offer inspiration, but a text-only, black-box Harness cannot access those internal quantities. B borrows only observable processes: evidence anchoring, bounded iteration, candidate comparison and path cost.
 - **Automatically writing every conversation into long-term memory.** Easily pollutes; B writes only verified pattern cards with source, date, boundaries, capacity and rollback, and core-rule changes require confirmation.
 - **Packaging B as one complete prompt.** Conflicts with progressive disclosure, local repair and scripted checks; even when the deliverable is a prompt system, it must generate a modular workspace.
+- **Treating A/B as a documentation-organizing template.** Imitating directory layout or a module list is not a delivery and has no run evidence; the runtime mechanism, runnable checks and real results are.
 
 ## 4. Mapping between A and B
 

@@ -52,6 +52,11 @@
     "templates/B_BRIEF.md.template",
     "templates/B_EVAL.md.template",
     "templates/B_MANIFEST.json.template",
+    "templates/B_FOUNDRY_RUN.py",
+    "templates/B_ORCHESTRATE.py",
+    "templates/B_ORCH_PLAN.json.template",
+    "templates/B_SESSION.md.template",
+    "templates/B_SESSION_RESULT.json.template",
     "templates/B_RUN_CHECKS.py"
   ],
   "checks": [
@@ -66,6 +71,8 @@
     "thin-entry",
     "modular-prompts",
     "deterministic-scripts",
+    "programmatic-runtime",
+    "external-orchestration",
     "single-writer",
     "context-compaction",
     "guardrails",

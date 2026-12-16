@@ -22,19 +22,24 @@
 - **Playbook** — 按交付类型划分的指南：document、code、analysis、prompt-system。
 - **单写者（single writer）** — 默认由一个主线程负责最终写入、综合与验收；子代理只做可独立完成的调研、只读审查或独立验证。
 - **子代理（subagent）** — 在 Harness 会话树中被委派执行任务的代理。B 限制其写权限与数量；示例编排器则禁止会话内子代理，改用独立顶层会话，见下文。
+- **SOLO / ORCH** — 与路由正交的执行模式。SOLO 是默认的当前会话运行；ORCH 使用新的顶层会话、显式计划/任务书/结果、互不重叠的写范围与独立 verify 会话。会话内子代理不能替代 ORCH 会话。
 - **预检（preflight）** — 开始任务前的快速检查：目标是否清楚、边界是否确认、工具是否可用、有没有不可逆动作。
 - **人类确认闸门（human checkpoint）** — 遇到外部发布、删除或覆盖重要文件、花费、凭据或核心规则修改时，暂停并取得明确确认。
 - **上下文压缩与最小轨迹** — 保留目标、决策、边界、失败和下一步的简短记录，避免重放全部历史；只在关键时刻留下可检查的记录，不堆叠无界日志。
 
 ## 契约、验证与交付
 
-- **`foundry-run/<slug>/`** — B 为一次请求创建的运行目录，默认契约是 `BRIEF.md`、成品、`manifest.json` 与 `EVAL.md`，需要续跑时还有 `STATE.md`。
+- **`foundry-run/<slug>/`** — B 为一次请求创建的运行目录，默认包含 `BRIEF.md`、成品、`manifest.json`、`EVAL.md`、控制器维护的 `STATE.json`/`STATE.md` 与 `runtime.log.jsonl`；ORCH 运行另含 `orchestration/` 计划、任务书、结果与启动语。
 - **`BRIEF.md`** — 任务契约：目标、假设、约束、非目标与验收测试。
 - **T-id（验收项）** — 契约中以 `T1`、`T2`… 编号的可判定验收项；检查器会核对它们是否出现在 `EVAL.md` 中。
 - **`EVAL.md`** — 验证记录：每条验收项对应的证据，以及实际执行过的命令和退出码。
 - **`manifest.json`** — 交付包的机器可读声明，记录路由、文件与 `task_checks`。（仓库根目录还有一个 A 自身的 `manifest.json`，那是造厂套件的清单，不是交付包清单。）
-- **`task_checks`** — 交付包声明的任务专属检查，每项含 `name`、`command`，可选 `script` 与 `evidence`；非 LITE 文件类交付至少有一条。B 的 `run_checks.py` 默认只校验声明与记录，不执行不可信命令；真实执行与退出码由验证流程写入 `EVAL.md`。
+- **`task_checks`** — 交付包声明的任务专属检查，每项含 `name`、`command`，可选 `script` 与 `evidence`；非 LITE 文件类交付至少有一条，META 交付至少有一条带存在、非空的可运行代码 `script`（不能是 `.md`/`.txt` 文档）。B 的 `run_checks.py` 要求声明 route，默认只校验声明与记录，不执行不可信命令；真实执行与退出码由验证流程写入 `EVAL.md`。
 - **`STATE.md`** — 文件形式的状态记录：当前阶段、决策、失败与下一步，用于断点续跑。
+- **运行控制器（`checks/foundry_run.py`）** — 非 LITE 运行的可执行状态机：`init`、`candidate`、`status`、`gate`、`verify`、`stop`、`selftest`。它维护 `STATE.json`/`STATE.md`；只有 `gate` 通过才推进阶段，verify/package 的 gate 会实际执行声明的任务检查。
+- **阶段 gate** — 控制器执行的逐阶段校验。失败会记录错误且不推进；通过 verify/package 的 gate 有真实任务检查执行作为依据，而不是模型自述。
+- **外部 `verify`** — 给编排器或 CI 的只读最终复核。它要求 `stage=done`/`status=done`，并重新执行结构与任务检查，而不是相信 `EVAL.md`。
+- **`checks/orchestrate.py`** — ORCH 控制器：校验计划/会话任务书，给出 ready 会话与启动语，登记结果，并用 `check --complete` 校验完成状态。
 - **确定性检查（deterministic checks）** — 由脚本判定的结构、文件、清单、占位、T-id 覆盖、链接与可复算项；脚本退出码是硬边界。
 - **独立验证（independent verification）** — 由作者以外的新上下文、独立角色、子代理或外部测试尝试证伪，逐项对照验收项；作者自评不算独立验证。
 - **经校验（verified）** — 在本仓库，指声明的确定性检查与任务检查确实运行并留下证据，不代表内容在语义上必然正确；详见 [LIMITS.zh-CN.md](./LIMITS.zh-CN.md)。

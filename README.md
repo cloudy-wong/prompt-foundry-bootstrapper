@@ -38,6 +38,9 @@ Definitions for terms used here and in the included example — progressive disc
 > [!IMPORTANT]
 > A is deliberately thin. `AGENTS.md` is the entry point, `ROUTER.md` is the loading map, and everything else is loaded only when the current stage needs it. During execution, A writes only to `out/` and `work/`; the builder kit (`AGENTS.md`, `ROUTER.md`, `modules/`, `seed/`, `templates/`, `checks/`, `DESIGN.md`, `DESIGN.zh-CN.md`) is read-only.
 
+> [!WARNING]
+> A and B are **runtime protocols, not documentation templates**. Their files say what the Harness must execute now (route, write state, produce, check, hand off); they are not a layout to copy into other deliverables. Reorganizing these files into a similar directory structure is not a run. B's checker rejects deliveries without a declared route, non-LITE deliveries without `STATE.md`, and META deliveries without a runnable code `task_checks` script.
+
 ## ⚡ Quick Start
 
 ### Get the code
@@ -57,7 +60,7 @@ cd prompt-foundry-bootstrapper
    ```
 
    Replace `<your one-sentence request>` with your request. Requests can be written in any language.
-3. B reads `AGENTS.md` and `INDEX.md` first, then loads the route, playbook, templates, and checks needed for your request.
+3. B starts a run: it reads `AGENTS.md` and `INDEX.md`, chooses a route and execution mode, and for `BUILD/FOUNDRY/META` runs `python checks/foundry_run.py init ...` to create `foundry-run/<slug>/STATE.json` and `STATE.md`. It advances stages only through `gate` and then loads and executes only the modules, playbook, templates, and checks needed for your request.
 
 No manual file picking is required, and you do not have to pre-load the modules.
 
@@ -116,6 +119,8 @@ If a run is interrupted, the next session resumes from `work/STATE.md` instead o
 B is not a bundled copy of A's prose. It is a new, portable workspace that inherits the same operating principles:
 
 - **Thin entry + explicit routing.** `AGENTS.md` holds identity, boundaries and completion criteria; `INDEX.md` maps triggers to modules.
+- **Runtime protocol before directory shape.** The entry first drives routing and state capture, then execution, checks and hand-off. It explicitly forbids imitating its file layout; when the deliverable is a prompt system, a runnable mechanism and real run evidence are required.
+- **Programmatic runtime and external verification.** Non-LITE runs carry a stage machine in `checks/foundry_run.py`; `verify`/`package` gates actually execute `run_checks.py --run-task-checks` and the declared task checks. A read-only `verify` command gives an external orchestrator or CI a final re-check. Heavy or parallelizable work can use the `ORCH` execution mode, where `checks/orchestrate.py` manages new top-level sessions, explicit plans, session briefs/results and an independent verify session.
 - **Progressive disclosure.** Only the current route, playbook and references are loaded. The 22-paper library is read on demand.
 - **Contract before generation.** File-producing tasks start with `BRIEF.md` and acceptance tests (`T1…`). Complex tasks keep genuinely different candidates and select against acceptance items.
 - **Deterministic checks.** `checks/run_checks.py` validates package structure, manifest entries, T-id coverage and placeholders. Task-specific calculations and tests are declared and recorded, not left to the model's opinion.
@@ -223,7 +228,19 @@ python3 checks/run_checks.py --help
 python3 checks/run_checks.py foundry-run/<slug>
 ```
 
-The checker verifies the package's declared files, T-id coverage, placeholders and task-check declarations. It does **not** prove that the content is correct; semantic quality still depends on the run's independent verification, actual tool evidence and your acceptance. `EVAL.md` records the real commands and exit codes for task-specific checks.
+The checker requires a declared `route` and verifies the package's files, T-id coverage, placeholders and task-check declarations. Non-LITE routes also require `STATE.md` with `目标 / 当前阶段 / 下一步` (or English equivalents); META requires at least one `task_checks` entry whose `script` exists, is non-empty and is runnable code (for example `.py`/`.sh`/`.mjs`, not `.md`/`.txt`). It does **not** prove that the content is correct; semantic quality still depends on the run's independent verification, actual tool evidence and your acceptance. `EVAL.md` records the real commands and exit codes for task-specific checks.
+
+B also ships its run controllers:
+
+```bash
+cd out/prompt-foundry
+python3 checks/foundry_run.py --help
+python3 checks/foundry_run.py selftest
+python3 checks/orchestrate.py --help
+python3 checks/orchestrate.py selftest
+```
+
+`foundry_run.py` manages state and stage gates and runs negative/mutation self-tests; `orchestrate.py` validates ORCH plans and session results. An external orchestrator or CI can require `python3 checks/foundry_run.py verify --slug <slug>` to exit `0`; this re-runs final checks instead of trusting `EVAL.md`.
 
 ## 📖 Documentation
 

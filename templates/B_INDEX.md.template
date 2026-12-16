@@ -6,6 +6,7 @@
 |---|---|---|
 | `modules/00-intent.md` | {{触发条件}} | {{产出}} |
 | `modules/10-contract.md` | {{触发条件}} | {{产出}} |
+| `modules/15-orchestrate.md` | {{ORCH 执行模式的触发条件}} | 外部会话计划、任务书、结果、集成与独立验证 |
 | `modules/20-plan.md` | {{触发条件}} | {{产出}} |
 | `modules/30-produce.md` | {{触发条件}} | {{产出}} |
 | `modules/40-verify.md` | {{触发条件}} | {{产出}} |
@@ -17,13 +18,19 @@
 | `playbooks/analysis.md` | {{交付类型}} | {{产出}} |
 | `playbooks/prompt-system.md` | {{交付类型}} | {{产出}} |
 | `references/paper-methods.md` | {{何时需要}} | 方法参考，不直接当交付物 |
+| `checks/foundry_run.py` | BUILD/FOUNDRY/META 的运行开始与阶段边界 | 程序化状态、gate 推进、selftest 与外部 verify |
+| `checks/orchestrate.py` | ORCH：计划、会话、结果与完成校验 | 外部顶层会话编排、`selftest` 与 `check --complete` |
+| `templates/ORCH_PLAN.json`、`templates/SESSION.md`、`templates/SESSION_RESULT.json` | ORCH 计划与会话交接 | 外部会话编排产物 |
 | `checks/run_checks.py` | 交付前 / 校验时 | 机械检查结果 |
 
 ## 加载规则
 
 - 先判定路由，只加载该路由所需的最少模块；遇到失败才加载修补模块。
+- 非 LITE 用 `checks/foundry_run.py` 管理状态与阶段；阶段推进以 `gate` 退出码为准，不手写 `STATE.json`。
+- ORCH 模式下用 `checks/orchestrate.py` 管理外部顶层会话；worker 不再嵌套编排，不用会话内子代理冒充外部会话。
 - 大输入用文件路径与片段交接；不要预读所有 references 或模板。
 - 所有确定性检查交给脚本，模型只做语义判断。
+- 读取即执行：读到的文件按 `Load when:` 触发，产出必须落盘；入口与目录结构不是可仿写的文档模板。
 
 ## 路由提示
 

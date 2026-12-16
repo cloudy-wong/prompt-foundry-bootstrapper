@@ -42,6 +42,7 @@ GitHub Actions 会在推送到 `main` 以及 pull request 时运行同一组检�
 ## 改动规则
 
 - 保持渐进式工作区：薄入口、显式路由、按需模块、脚本化检查。不要把 A 或 B 折叠成一条大提示词。
+- 保持运行机制优先：入口必须是可执行协议并明确禁止仿写其目录布局；非 LITE 运行使用程序化控制器，不能只信模型自述。改动 B 的检查器、控制器、ORCH 模式或这条规则时，同步更新 `templates/B_RUN_CHECKS.py`、`templates/B_FOUNDRY_RUN.py`、`templates/B_ORCHESTRATE.py`、ORCH 模板、`templates/B_AGENTS.md.template`、`out/prompt-foundry/` 快照与 `verify_a.py`/`verify_b.py` 的自测/夹具。
 - 执行 A 时不要修改造厂套件；维护变更应在两次运行之间进行。
 - 保持 B 自包含。B 的用户文档与文件必须使用相对 B 的路径，不得引用构建方的输出路径或构建过程。
 - 改动 A 的合同、生成说明或 B 的结构时，同步更新 [`out/prompt-foundry/`](./out/prompt-foundry/) 快照、清单、受影响的检查和文档。不要靠手改快照来掩盖检查失败。

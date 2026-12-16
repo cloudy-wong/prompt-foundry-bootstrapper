@@ -27,7 +27,8 @@ This document defines the useful range of Prompt Foundry Bootstrapper (**A**) an
 
 - The LITE / BUILD / FOUNDRY / META routes and the four delivery playbooks (`document`, `code`, `analysis`, `prompt-system`) exist and trigger when their conditions apply; LITE can be a direct answer, and no request is forced through a heavy process.
 - File-producing tasks leave `BRIEF.md`, `EVAL.md`, `manifest.json` and `STATE.md` in `foundry-run/<slug>/`; non-LITE deliveries declare at least one `task_checks` entry (with `name` and `command`, optionally `script` and `evidence`).
-- `checks/run_checks.py` validates structure, manifests, T-id coverage and placeholders, and does not run commands inside an untrusted delivery package by default. Task-specific checks are actually executed by the process, and their real commands and exit codes are recorded in `EVAL.md`.
+- `checks/run_checks.py` requires a declared route and validates structure, manifests, T-id coverage and placeholders; for non-LITE routes it requires `STATE.md` (目标/当前阶段/下一步 or English equivalents), and for META at least one `task_checks` entry with a runnable code `script`. It does not run commands inside an untrusted delivery package by default. Task-specific checks are actually executed by the process, and their real commands and exit codes are recorded in `EVAL.md`.
+- `checks/foundry_run.py` manages non-LITE state and stages; `gate` actually executes declared task checks at verify/package and `verify` re-runs final checks for an external orchestrator or CI. `checks/orchestrate.py` validates ORCH plans, session results and completion. Both controllers provide `selftest` with negative/mutation fixtures. These gates catch missing or tampered artifacts and fake script declarations, but they cannot prove semantic correctness or stop an agent from fabricating state while it still controls the workspace.
 - Local repair after a failure is bounded (at most 3 rounds). Without improvement, it stops honestly and keeps the evidence gathered so far.
 
 ### What the floor does not include
@@ -59,6 +60,7 @@ The floor is not a quality floor. It does not guarantee that content is correct,
 - **Evidence and data:** without tools or network access, it cannot pretend to search or test; inaccessible data cannot become verified fact; unverified content must be marked as unverified.
 - **Budget and time:** more candidates, more independent verification and more repair rounds require real model calls. A tight budget may lower quality, but it does not cancel the floor's duty to report honestly.
 - **Task type:** tasks that require real external actions, high-stakes deterministic conclusions such as legal or medical advice, or work beyond the available material cannot have their risks removed by a prompt system.
+- **Model compliance:** A and B explicitly declare that they are runtime protocols, and B's controller/checker enforce declared routes, state, executable task checks and ORCH completion. A model can still imitate a file layout, skip steps or write plausible-looking state and scripts while it controls the workspace. Scripts reduce the chance of being fooled; they do not remove the need for independent acceptance.
 
 ### What no configuration can achieve
 
@@ -75,7 +77,8 @@ The floor is not a quality floor. It does not guarantee that content is correct,
 | Python | 3.9+; checker scripts use only the standard library |
 | A write boundary | While A runs, it writes only to `out/` and `work/` |
 | Human confirmation | External publishing, deleting or overwriting important files, spending, credentials, changing core rules |
-| B file deliverables | `BRIEF.md`, `EVAL.md`, `manifest.json`, `STATE.md`; non-LITE needs at least one `task_checks` entry |
+| B file deliverables | `BRIEF.md`, `EVAL.md`, `manifest.json`, `STATE.md`, with `manifest.route` declared; non-LITE needs at least one `task_checks` entry; META needs at least one `task_checks` entry with a runnable code `script` |
+| B runtime | `checks/foundry_run.py` (`init/candidate/status/gate/verify/stop/selftest`); ORCH additionally uses `checks/orchestrate.py` and `orchestration/` plans/results |
 | Repair rounds | At most 3 rounds of local repair |
 | Example orchestrator | Default global limit of 24 top-level sessions and 3,500,000 tokens; that default belongs to the example and does not bind A or B |
 

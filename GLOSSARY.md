@@ -22,19 +22,24 @@ This glossary defines the concepts that recur across the repository documentatio
 - **Playbook** — a guide by delivery type: document, code, analysis or prompt-system.
 - **Single writer** — one main thread owns final writes, synthesis and acceptance by default; subagents do independent research, read-only review or verification.
 - **Subagent** — an agent delegated work within a Harness session tree. B limits its write scope and count; the example orchestrator forbids in-session subagents and uses separate top-level sessions instead (see below).
+- **SOLO / ORCH** — execution modes orthogonal to routes. SOLO is the default current-session run; ORCH uses new top-level sessions, explicit plans/briefs/results, non-overlapping write scopes and an independent verify session. In-session subagents do not substitute for ORCH sessions.
 - **Preflight** — a quick check before starting: whether the goal is clear, boundaries are confirmed, tools exist and any irreversible action needs consent.
 - **Human checkpoint** — stop for explicit confirmation before external publishing, deleting or overwriting important files, spending, using credentials or changing core rules.
 - **Context compaction and minimal trace** — keep a short record of goals, decisions, boundaries, failures and next actions instead of replaying all history, and leave only checkable signals rather than unbounded logs.
 
 ## Contracts, verification and delivery
 
-- **`foundry-run/<slug>/`** — the run directory B creates for a request; by default it holds `BRIEF.md`, deliverables, `manifest.json` and `EVAL.md`, plus `STATE.md` when resuming is needed.
+- **`foundry-run/<slug>/`** — the run directory B creates for a request; by default it holds `BRIEF.md`, deliverables, `manifest.json`, `EVAL.md`, controller-owned `STATE.json`/`STATE.md` and `runtime.log.jsonl`; ORCH runs add `orchestration/` plans, briefs, results and launches.
 - **`BRIEF.md`** — the task contract: goal, assumptions, constraints, non-goals and acceptance tests.
 - **T-id (acceptance item)** — a decidable acceptance item numbered `T1`, `T2`, … in the contract; the checker verifies that each appears in `EVAL.md`.
 - **`EVAL.md`** — the verification record: evidence for each acceptance item, plus the commands actually run and their exit codes.
 - **`manifest.json`** — the machine-readable declaration of a delivery package: route, files and `task_checks`. (The repository root also has a `manifest.json`; that one describes the builder kit, not a delivery package.)
-- **`task_checks`** — task-specific checks declared by a delivery package, each with `name` and `command`, optionally `script` and `evidence`; non-LITE file deliveries need at least one. B's `run_checks.py` validates declarations and records by default and does not run untrusted commands; the verification process actually runs them and writes the real exit codes into `EVAL.md`.
+- **`task_checks`** — task-specific checks declared by a delivery package, each with `name` and `command`, optionally `script` and `evidence`; non-LITE file deliveries need at least one, and META deliveries need at least one with an existing non-empty runnable code `script` (not a `.md`/`.txt` document). B's `run_checks.py` requires a declared route, validates declarations and records by default, and does not run untrusted commands; the verification process actually runs them and writes the real exit codes into `EVAL.md`.
 - **`STATE.md`** — file-based state: current stage, decisions, failures and next steps, for resuming after interruption.
+- **Runtime controller (`checks/foundry_run.py`)** — executable state machine for non-LITE runs: `init`, `candidate`, `status`, `gate`, `verify`, `stop`, `selftest`. It owns `STATE.json`/`STATE.md`; only a passing `gate` advances a stage, and verify/package gates actually execute declared task checks.
+- **Stage gate** — the per-stage validation run by the controller. A failed gate records errors and does not advance; a passing verify/package gate is backed by actual task-check execution, not model self-report.
+- **External `verify`** — a read-only final check for an orchestrator or CI. It requires `stage=done`/`status=done` and re-runs structural and task checks instead of trusting `EVAL.md`.
+- **`checks/orchestrate.py`** — ORCH controller: validates plan/session briefs, reports ready sessions and launch prompts, records results, and checks completion with `check --complete`.
 - **Deterministic checks** — structure, files, manifests, placeholders, T-id coverage, links and recomputable values decided by scripts; a script's exit code is a hard boundary.
 - **Independent verification** — a fresh context, independent role, subagent or external test tries to falsify each acceptance item; self-review by the author does not count.
 - **Verified** — in this repository, the declared deterministic and task-specific checks actually ran and left evidence; it does not mean the content is semantically correct. See [LIMITS.md](./LIMITS.md).

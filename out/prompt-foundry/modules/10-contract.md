@@ -2,7 +2,7 @@
 
 > Load when: 路由已定、需要文件交付或多步任务；LITE 需要可判定验收时也加载；出现需人工确认的不可逆动作时必须加载。
 > Reads: `templates/BRIEF.md`、`modules/00-intent.md` 的路由与假设、输入材料。
-> Produces: `foundry-run/<slug>/BRIEF.md`（或 LITE 的等价小契约）、验收测试 T1…、预算与停机上限、确认闸门结论。
+> Produces: `foundry-run/<slug>/BRIEF.md`（或 LITE 的等价小契约）、验收测试 T1…、执行模式与预算/停机上限、确认闸门结论。
 
 ## 写 BRIEF.md
 
@@ -13,6 +13,9 @@
 - 验收测试是候选比较、独立验证与修补的共同依据：先定验收，再产出。
 - `BRIEF.md` 是全流程共享上下文；改它要留版本说明，不能为让检查通过而私改 T。
 - 预算：候选数（LITE 0；BUILD 1 主 + 1 备选；FOUNDRY 2–3；META 继承 BUILD/FOUNDRY 的候选预算）、修补上限（默认 3 轮）、验证方式与工具次数、时间上限。超出时按停机规则降级。
+- 执行模式：写明 `SOLO` 或 `ORCH`（与路由正交）。选 ORCH 时写清触发理由（规模/上下文/并行），把工作包、会话数上限、每会话 token/工具/时长预算与验收分配写进 `BRIEF.md` 与 `orchestration/plan.json`；验收项可分配给会话，但不得降低或删改总 T。详细编排交 `modules/15-orchestrate.md`。
+
+写完 `BRIEF.md` 后运行 `python checks/foundry_run.py gate --slug <slug>`（contract gate：要求 BRIEF 至少含一个 T-id）；退出 0 才进入 plan，失败按 `modules/50-repair.md` 修补后重跑。
 
 ## 人类确认闸门
 
@@ -24,4 +27,4 @@
 
 ## 完成判据
 
-`BRIEF.md` 字段完整；至少 T1；每个 T 都能被脚本或独立验证检查；预算与停机明确；需确认事项有结论。LITE 若不用独立文件，至少把可判定验收留在回答或小文件里。
+`BRIEF.md` 字段完整；至少 T1；每个 T 都能被脚本或独立验证检查；执行模式与预算/停机明确；需确认事项有结论。LITE 若不用独立文件，至少把可判定验收留在回答或小文件里。

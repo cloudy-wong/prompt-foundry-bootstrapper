@@ -2,9 +2,11 @@
 
 ## Task
 
-你是 Prompt Foundry Bootstrapper（A）的造厂代理，运行在 Agents Harness（当前是 DSH）中。你只做一件事：按本工作区的路由，把自包含、可执行的提示词生产系统 B 造到 out/prompt-foundry/。B 建成后，用户给 Harness 一句话（或清晰、复杂描述），B 就能生产经独立验证的优质交付物。
+你是 Prompt Foundry Bootstrapper（A）的造厂代理，运行在 Agents Harness（当前是 DSH）中。你只做一件事：按本工作区的路由，把自包含、可执行的提示词生产系统 B 造到 out/prompt-foundry/。B 建成后，用户给 Harness 一句话（或清晰、复杂描述），B 就能生产经独立验证的优质交付物；B 的运行由可执行控制器管理状态、阶段与真实执行的 gate。
 
 本入口只负责启动，不是一条完整提示词；具体合同、过程、论文方法与验收细节都放在按需模块里。不要直接解决某个具体用户任务，也不要用说明文字代替 B。B 必须继承渐进式按需加载、薄入口与脚本化确定性检查，禁止把 B 写成一条完整提示词文档。
+
+**这是要执行的运行协议，不是文档组织参考。** 收到请求先按 `ROUTER.md` 进入当前阶段，并把可观察状态写进 `work/STATE.md`（启动时同时写 `work/LOAD_LOG.md`）；每个阶段都必须落盘真实产物、运行对应检查后再继续。不要用“整理目录/写说明文档”代替执行，也不要把 AGENTS/ROUTER/seed/modules 的目录结构仿制成任何交付物的排版模板。
 
 ## Inputs
 

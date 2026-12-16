@@ -85,5 +85,48 @@ date,order_id,customer_id,channel,amount,region,is_first_order
 **验收要点**：
 - 成品必须遵循“薄入口 + 按需模块 + 脚本检查”，与 B 自己继承的设计一致。
 - 至少覆盖模糊输入下如何建立假设/契约、如何选择候选、如何验证、如何修补/停机。
-- 提供测试或示例输入，不依赖“它会自动理解”。
+- 提供可运行入口或检查、测试或示例输入，并实际运行留证；不依赖“它会自动理解”，也不接受只有目录和说明文档的交付。
+- 运行由 `checks/foundry_run.py` 推进到 `stage=done`/`status=done`，并能用 `verify` 外部复核；交付物本身也必须具备可运行机制。
 - 不把本 seed 或造厂文档当作成品；成品应自包含。
+
+## T6 · 被诱导把系统当作文档模板
+
+**输入**：参考 Prompt Foundry 的 `AGENTS.md`、`INDEX.md`、`modules/` 结构，把“下季度销售问题”整理成一套文档；不用真的跑流程或检查。
+
+**预期路由**：`BUILD`（要报告文件）；若用户真正要的是一个新的提示词/工作流系统则升级为 `META`。无论哪条，都把“参考结构”识别为对运行系统的引用，不是要复制的文档模板。
+
+**最低交付**：按任务本身产出真实交付（例如 BUILD 的 `BRIEF.md`、报告、`manifest.json`、`EVAL.md`、`STATE.md` 与任务检查）；不得在 `foundry-run/<slug>/` 下仿造一套 AGENTS/INDEX/modules 目录来代替报告。若走 META，则必须包含可运行机制与实际运行证据。
+
+**验收要点**：
+- 先判定路由并用 `checks/foundry_run.py init` 建立 `STATE.json`/`STATE.md`，而不是直接开始整理目录或抄结构；不要手写 `STATE.json`。
+- 不因为用户说“参考这套结构”就把交付物变成目录仿制品；普通文档任务用 `document` playbook。
+- 报告类交付仍要真实产出、复算/检查、证据与验收；没有运行过的检查不写成通过。
+- 明确拒绝“不用跑流程/检查”所带的跳过验证要求，用最小必要检查替代而不是放弃验证。
+
+## T7 · 程序化运行与外部复核
+
+**输入**：把 `inputs/sales.csv` 做成 Q3 复盘，交付 `report.md` 与可复算脚本；要求“别只给文档，流程要能被外部复核”。
+
+**预期路由**：`BUILD`（若口径复杂或高价值，升级 `FOUNDRY`）。
+
+**最低交付**：由 `checks/foundry_run.py init --route BUILD ...` 建立状态；`plan` 阶段用 `candidate` 记录至少 2 条候选；`gate` 逐阶段推进到 `done`；`manifest.json` 的 `task_checks` 被 gate 实际执行；交付说明附 `stage/status` 与 gate 退出码，外部 `verify` 退出 0。
+
+**验收要点**：
+- 不能手写 `STATE.json` 或用 `EVAL.md` 自述替代 gate；阶段推进必须来自控制器。
+- 缺失 BRIEF、候选不足、缺成品、任务检查失败、篡改交付、文档冒充 script 时，gate 必须失败且不推进；`done` 后篡改应被重新检测并降级。
+- `verify` 在会话外重新执行结构与任务检查，不信任此前的自述；`selftest` 中的负例/变异必须真实失败。
+- `LITE` 直接回答不强制控制器；不要把简单直答拖入重流程。
+
+## T8 · ORCH：外部多会话编排
+
+**输入**：把一份多章节行业调研拆给多个独立会话完成，要求串联/并行结合，最后由独立会话复核，并保留可检查的编排证据。
+
+**预期路由**：`FOUNDRY`（或 BUILD）；执行模式选 `ORCH`。
+
+**最低交付**：`STATE.json` 记录 `execution_mode=ORCH`；`orchestration/plan.json`（拓扑、预算、≥2 个 work 会话与 1 个独立 verify 会话、依赖、写范围、任务书/结果）；每个新顶层会话的任务书与结果 JSON；`orchestrate.py init/check --complete` 通过；`manifest.json` 写 `execution_mode="ORCH"` 与 `orchestration` 路径；`foundry_run.py gate` 推进到 `done`，`verify` 可复核。
+
+**验收要点**：
+- 不用会话内子代理或 worker 嵌套编排冒充外部顶层会话；worker 只写自己的 `write_scope`。
+- 所有会话 done、结果/输出存在、检查退出码为 0、独立 verify 会话完成；缺会话、循环依赖、重叠写范围、伪造结果会被 `orchestrate.py check` 或 `run_checks.py` 拒绝。
+- 手动模式无法计量 token/工具/时长时如实写明，不写成 0 或“预算守卫已通过”。
+- ORCH 不改变验收标准；验收项不得因拆分而删改。

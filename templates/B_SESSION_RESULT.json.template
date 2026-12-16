@@ -1,0 +1,15 @@
+{
+  "session": "{{session_id}}",
+  "status": "done",
+  "summary": "{{本会话完成了什么、关键证据与未解决点，2-4 句}}",
+  "outputs": ["{{与 plan.json 的 outputs 一致的文件路径}}"],
+  "checks": [
+    {
+      "command": "{{实际运行的命令}}",
+      "exit_code": 0,
+      "evidence": "{{命令输出摘要、日志路径或文件位置}}"
+    }
+  ],
+  "issues": [],
+  "next": "{{下一步建议或空字符串}}"
+}
