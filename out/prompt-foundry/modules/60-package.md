@@ -13,6 +13,7 @@
 - 交付包 `manifest.json` 最小形状：`{"name": "<包名>", "version": "1.0.0", "route": "BUILD", "entry": "report.md", "index": "report.md", "files": ["BRIEF.md", "EVAL.md", "STATE.json", "STATE.md", "report.md", "recompute.py"], "task_checks": [{"name": "复算关键数字", "command": "python recompute.py", "script": "recompute.py", "evidence": "python recompute.py"}], "checks": ["python checks/foundry_run.py verify --slug <slug>"]}`；其中 `files` 用检查器读取的键名，列出所有要检查的文件。文件类交付必须写 `route`（LITE/BUILD/FOUNDRY/META）；非 LITE 的交付必须带至少一条 `task_checks`（`name`、`command` 必填，`script` 路径必须存在，`evidence` 默认等于 command 且须出现在 `EVAL.md`）；META 的 `script` 必须是可运行代码文件。`run_checks.py` 默认只验证声明与记录；`gate` 会以 `--run-task-checks` 实际执行并写入结果，`verify` 供外部复核。检查器在 Prompt Foundry 根目录；若交付包自带检查器，改写为包内命令。
 - 面向 Harness 的可执行交付：在交付根目录放薄的 `AGENTS.md`（指向其入口/INDEX 的加载说明）与运行说明；不要把全部规则复制进入口。
 - 交付包不放占位、空章节或失效链接；依赖要声明；不写入无关的草稿与临时大日志。
+- `foundry-run/` 组织规则：一次运行独占一个 `foundry-run/<slug>/` 子目录，`<slug>` 只用小写字母、数字和连字符，能概括任务且不复用已有目录；除版本库占位文件 `.gitkeep` 外，`foundry-run/` 顶层只放 `<slug>/` 子目录，不直接散落文件。运行目录顶层只放入口与核心交付文件（`BRIEF.md`、`EVAL.md`、`manifest.json`、`STATE.json`、`STATE.md`、`runtime.log.jsonl` 等）和按用途命名的子目录（如 `checks/`、`evidence/`、`orchestration/`、`templates/`）；脚本、测试、证据、素材、草稿分别归类，不用 `new/`、`temp/`、`final2/` 等含义不明的名称；完成前清理临时文件与缓存，不把大体积中间产物留在交付目录。
 
 ## 交付前检查
 
