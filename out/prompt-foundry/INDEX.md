@@ -63,3 +63,10 @@ LITE 纯回答不加载 playbook；需要文件或系统交付时再加载匹配
 - 每阶段重读 `STATE.md` 的目标/当前阶段/下一步，结束更新；压缩保留决策、边界、失败与未决问题。
 - 所有确定性检查交给脚本；模型只做语义判断，不代替脚本结果。
 - 交付包默认在 `foundry-run/<slug>/`：`BRIEF.md`、成品、`manifest.json`、`EVAL.md`、`STATE.md`；ORCH 另含 `orchestration/` 计划、任务书与结果。
+
+## `foundry-run/` 组织规则
+
+- `foundry-run/` 是本地运行产物区，内容不随版本库同步（仓库只保留目录占位 `.gitkeep`）；不要把运行产物写到其他源码目录。
+- 一次运行独占一个 `foundry-run/<slug>/` 子目录；`<slug>` 只用小写字母、数字和连字符，能概括任务，不复用或覆盖其他运行的目录。
+- 运行目录顶层只放入口与核心交付文件（`BRIEF.md`、`EVAL.md`、`manifest.json`、`STATE.json`、`STATE.md`、`runtime.log.jsonl` 等）和按用途命名的子目录（如 `checks/`、`evidence/`、`orchestration/`、`templates/`、`seed/`）；脚本、测试、证据、素材、草稿分别归入对应子目录，不用 `new/`、`temp/`、`final2/` 这类含义不明的名称。
+- 除占位文件 `.gitkeep` 外，`foundry-run/` 顶层只允许子目录，不直接散落文件；完成前清理临时文件与缓存，不把大体积中间产物留在交付目录。

@@ -4,8 +4,9 @@
 # Runtime directories produced by the included example
 runs/
 
-# Local foundry-run outputs (not synced to remote)
-out/prompt-foundry/foundry-run/
+# foundry-run: sync the directory placeholder, not its local contents
+out/prompt-foundry/foundry-run/*
+!out/prompt-foundry/foundry-run/.gitkeep
 
 # Python
 __pycache__/
