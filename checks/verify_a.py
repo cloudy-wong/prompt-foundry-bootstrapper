@@ -255,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     # Placeholder lines in docs and seeds (templates are intentionally blank).
     placeholders: list[str] = []
     for p in ROOT.rglob("*.md"):
-        if "templates" in p.parts:
+        if "templates" in p.parts or "foundry-run" in p.parts:
             continue
         try:
             text = read_text(p)

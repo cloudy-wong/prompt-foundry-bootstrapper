@@ -38,7 +38,7 @@
 - **`STATE.md`** — 文件形式的状态记录：当前阶段、决策、失败与下一步，用于断点续跑。
 - **运行控制器（`checks/foundry_run.py`）** — 非 LITE 运行的可执行状态机：`init`、`candidate`、`status`、`gate`、`verify`、`stop`、`selftest`。它维护 `STATE.json`/`STATE.md`；只有 `gate` 通过才推进阶段，verify/package 的 gate 会实际执行声明的任务检查。
 - **阶段 gate** — 控制器执行的逐阶段校验。失败会记录错误且不推进；通过 verify/package 的 gate 有真实任务检查执行作为依据，而不是模型自述。
-- **外部 `verify`** — 给编排器或 CI 的只读最终复核。它要求 `stage=done`/`status=done`，并重新执行结构与任务检查，而不是相信 `EVAL.md`。
+- **外部 `verify`** — 给编排器或 CI 的不写状态最终复核（会实际执行声明的任务检查，只对可信包使用）。它要求 `stage=done`/`status=done`，并重新执行结构与任务检查，而不是相信 `EVAL.md`。
 - **`checks/orchestrate.py`** — ORCH 控制器：校验计划/会话任务书，给出 ready 会话与启动语，登记结果，并用 `check --complete` 校验完成状态。
 - **确定性检查（deterministic checks）** — 由脚本判定的结构、文件、清单、占位、T-id 覆盖、链接与可复算项；脚本退出码是硬边界。
 - **独立验证（independent verification）** — 由作者以外的新上下文、独立角色、子代理或外部测试尝试证伪，逐项对照验收项；作者自评不算独立验证。

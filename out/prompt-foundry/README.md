@@ -56,9 +56,10 @@ python checks/foundry_run.py verify --slug <slug>
 
 - `init` 建立 `foundry-run/<slug>/STATE.json` 与 `STATE.md`；`plan` 阶段至少记录 2 条不同候选。
 - `gate` 校验当前阶段，通过才推进；`verify`/`package` 的 gate 会实际运行任务检查，失败不推进。
-- `verify` 是给外部编排器或 CI 的只读最终复核：要求 `stage=done`、`status=done`，重新执行结构与任务检查；不适合先在未知包上执行。
+- `verify` 是给外部编排器或 CI 的不写状态最终复核：要求 `stage=done`、`status=done`，重新执行结构与任务检查；它会实际执行声明的任务检查，只对可信包使用，不适合先在未知包上执行。
 - `stop --slug <slug> --reason "<原因>"` 标记未完成的运行，不把它伪装成完成。
 - `selftest` 在临时工作区运行负例与变异测试（阶段顺序、缺失产物、任务检查失败、文档冒充脚本、篡改后降级、外部复核等）。
+- `STATE.json` 的 `route`/`execution_mode` 会与 `runtime.log.jsonl` 的 init/mode 记录交叉校验；外部编排器或 CI 可把外部保存的期望值通过 `--expect-route`/`--expect-mode` 传入 `gate`/`verify`，作为工作区之外的信任锚。
 
 ## 外部编排模式（ORCH）
 
@@ -91,6 +92,8 @@ python checks/orchestrate.py check foundry-run/<slug> --complete
 - 交付包 `manifest.json` 写 `"execution_mode": "ORCH"` 与 `"orchestration": "orchestration/plan.json"`；`run_checks.py` 会调用 `orchestrate.py check --complete` 复验编排完整性并检查 `STATE.md` 记录执行模式。
 - 手动模式无法强制统计 token/工具/时长，必须在 `EVAL.md` 标明“未计量”；自动模式把实际用量/预算结果如实写入。
 
+边界：`orchestrate.py` 校验的是计划、任务书、结果结构与完成条件，不能证明每次会话确实由 Harness 新建为顶层会话、没有嵌套子代理或结果未被伪造；这些需要外部编排器日志、CI 或人工复核。
+
 ## 验证结果
 
 一个交付包默认在 `foundry-run/<slug>/`，包含 `BRIEF.md`、成品、`manifest.json`、`EVAL.md`。检查方式：
@@ -118,6 +121,8 @@ python checks/run_checks.py foundry-run/<slug> --run-task-checks
 它会在交付目录执行 `task_checks` 中的命令（默认每条超时 300 秒，可用 `--task-timeout` 调整），非 0 退出则检查失败；结果写入输出的 `task_check_results`。不要对不可信交付包使用该参数。
 
 若 `manifest.execution_mode` 为 `ORCH`，检查器还要求 `orchestration/plan.json`、完整会话结果与验证会话，且 `run_checks.py` 会以 `--complete` 调用 `orchestrate.py`；缺这些或并行写范围冲突都会失败。
+
+若交付包由控制器创建（存在 `STATE.json`），它的 `route` 与 `execution_mode` 必须与 `manifest.json` 一致，不能把非 LITE 交付改标成 LITE 或把 ORCH 降级成 SOLO 来通过检查。ORCH 在 produce/verify/package 阶段必须通过 `orchestrate.py check --complete`。
 
 占位检查约定：忽略围栏代码块与行内代码；明显的说明句（如“例如：TODO 是占位标记”）不判为占位；提到占位词时建议用反引号或放进 `templates/`。`{{...}}` 在 `templates/` 与 `*.template*` 文件中视为合法模板语法。
 

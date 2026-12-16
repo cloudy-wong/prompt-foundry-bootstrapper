@@ -79,7 +79,7 @@ out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator/
    python3 checks/foundry_run.py verify --slug <slug>
    ```
 
-   `gate` 在 verify/package 阶段实际执行任务检查，退出 0 才推进；`verify` 是给外部编排器或 CI 的只读最终复核，要求运行已完成。`python3 checks/foundry_run.py selftest` 与 `python3 checks/orchestrate.py selftest` 会在临时工作区运行负例与变异测试。
+   `gate` 在 verify/package 阶段实际执行任务检查，退出 0 才推进；`verify` 是不写状态的最终复核（会实际执行声明的任务检查，只对可信包使用），要求运行已完成。`python3 checks/foundry_run.py selftest` 与 `python3 checks/orchestrate.py selftest` 会在临时工作区运行负例与变异测试。
 
 仓库里附带的示例就是一次 FOUNDRY 路由的产出。它来自一个多轮需求：为多阶段游戏项目设计一套 DSH 编排系统。一条相近的一句话需求可以写成：
 

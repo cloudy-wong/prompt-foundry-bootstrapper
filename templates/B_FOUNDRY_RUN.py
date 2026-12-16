@@ -6,8 +6,8 @@ Usage:
     python checks/foundry_run.py init --slug <slug> --route BUILD|FOUNDRY|META --goal "<goal>" [--execution-mode SOLO|ORCH] [--execution-reason "..."]
     python checks/foundry_run.py mode --slug <slug> --execution-mode SOLO|ORCH [--reason "..."]
     python checks/foundry_run.py candidate --slug <slug> --text "<candidate>"
-    python checks/foundry_run.py gate --slug <slug> [--json]
-    python checks/foundry_run.py verify --slug <slug> [--json]
+    python checks/foundry_run.py gate --slug <slug> [--json] [--expect-route ROUTE --expect-mode MODE]
+    python checks/foundry_run.py verify --slug <slug> [--json] [--expect-route ROUTE --expect-mode MODE]
     python checks/foundry_run.py status --slug <slug> [--json]
     python checks/foundry_run.py stop --slug <slug> --reason "<reason>"
     python checks/foundry_run.py selftest
@@ -20,9 +20,16 @@ strict stage machine:
 
 Only `gate` advances a stage. At verify/package, gate actually runs
 checks/run_checks.py with --run-task-checks, so declared task checks are
-executed rather than merely described. `verify` is the read-only interface for
-an external orchestrator or CI: it requires a completed run and re-runs the
+executed rather than merely described. `verify` is the non-mutating interface
+for an external orchestrator or CI (it does not write STATE, but it does
+execute the declared task checks, so use it on trusted packages): it requires
+a completed run and re-runs the
 structural/runtime checks without trusting earlier self-reports.
+
+STATE.json route/execution_mode are cross-checked against the append-only
+init/mode records in runtime.log.jsonl. An external runner that needs an
+adversarial trust anchor should pass the route and mode it chose itself via
+--expect-route/--expect-mode instead of deriving them from the workspace.
 
 Execution mode SOLO (default) runs in the current session. ORCH selects
 external multi-session orchestration: the plan stage must write
@@ -225,20 +232,21 @@ def validate_contract(rd: Path) -> list[str]:
     return []
 
 
-def validate_plan(rd: Path, root: Path, state: dict) -> list[str]:
+def validate_plan(rd: Path, root: Path, state: dict, complete: bool = False) -> list[str]:
     errors: list[str] = []
     candidates = state.get("candidates") or []
-    count = 0
+    normalized_candidates: set[str] = set()
     for candidate in candidates:
         if isinstance(candidate, dict):
             text = candidate.get("text")
         else:
             text = candidate
         if isinstance(text, str) and text.strip():
-            count += 1
-    if count < 2:
+            normalized_candidates.add(" ".join(text.split()).casefold())
+    if len(normalized_candidates) < 2:
         errors.append(
-            f"plan stage requires at least 2 genuinely different candidates (currently {count}); "
+            f"plan stage requires at least 2 genuinely different candidates "
+            f"(currently {len(normalized_candidates)} distinct); duplicate candidates do not count; "
             "record them with `candidate --slug <slug> --text ...`"
         )
     if str(state.get("execution_mode") or "SOLO").upper() == "ORCH":
@@ -247,8 +255,11 @@ def validate_plan(rd: Path, root: Path, state: dict) -> list[str]:
             errors.append(f"ORCH plan check requires checks/orchestrate.py at {controller}")
         else:
             try:
+                command = [sys.executable, str(controller), "check", str(rd), "--json"]
+                if complete:
+                    command.append("--complete")
                 proc = subprocess.run(
-                    [sys.executable, str(controller), "check", str(rd), "--json"],
+                    command,
                     cwd=str(root),
                     capture_output=True,
                     text=True,
@@ -272,6 +283,103 @@ def validate_plan(rd: Path, root: Path, state: dict) -> list[str]:
                     errors.append(f"orchestration plan check exited {proc.returncode}")
                 if proc.returncode == 0 and isinstance(payload, dict) and payload.get("ok") is False:
                     errors.append("orchestration plan check reported ok=false")
+    return errors
+
+
+def validate_manifest_consistency(rd: Path, state: dict) -> list[str]:
+    """Reject a manifest that silently downgrades route or execution mode."""
+    manifest_path = rd / "manifest.json"
+    if not manifest_path.is_file():
+        return []
+    try:
+        manifest = json.loads(read_text(manifest_path))
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(manifest, dict):
+        return []
+    errors: list[str] = []
+    state_route = str(state.get("route") or "").strip().upper()
+    manifest_route = manifest.get("route")
+    if isinstance(manifest_route, str) and manifest_route.strip() and state_route:
+        if manifest_route.strip().upper() != state_route:
+            errors.append(
+                f"manifest.route {manifest_route!r} does not match run route {state_route!r}"
+            )
+    state_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
+    raw_mode = manifest.get("execution_mode", "SOLO")
+    manifest_mode = raw_mode.strip().upper() if isinstance(raw_mode, str) and raw_mode.strip() else "SOLO"
+    if manifest_mode != state_mode:
+        errors.append(
+            f"manifest.execution_mode {manifest_mode!r} does not match run execution_mode {state_mode!r}"
+        )
+    return errors
+
+
+def runtime_log_expectations(rd: Path) -> tuple[dict | None, list[str]]:
+    """Derive route and execution mode from the controller's append-only log."""
+    log_path = rd / "runtime.log.jsonl"
+    if not log_path.is_file():
+        return None, ["runtime.log.jsonl is missing; cannot verify route/execution_mode provenance"]
+    init_route = None
+    init_mode = None
+    found_init = False
+    for line_number, line in enumerate(read_text(log_path).splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            return None, [f"runtime.log.jsonl line {line_number} is not valid JSON"]
+        if not isinstance(record, dict):
+            continue
+        event = record.get("event")
+        if event == "init":
+            found_init = True
+            route = record.get("route")
+            mode = record.get("execution_mode", "SOLO")
+            init_route = route.strip().upper() if isinstance(route, str) else None
+            init_mode = mode.strip().upper() if isinstance(mode, str) else "SOLO"
+        elif event == "mode" and isinstance(record.get("execution_mode"), str):
+            init_mode = record["execution_mode"].strip().upper()
+    if not found_init or init_route is None or init_mode is None:
+        return None, ["runtime.log.jsonl has no valid init record"]
+    return {"route": init_route, "execution_mode": init_mode}, []
+
+
+def validate_state_provenance(rd: Path, state: dict) -> list[str]:
+    """Reject direct STATE.json edits that contradict the controller log."""
+    expected, errors = runtime_log_expectations(rd)
+    if expected is None:
+        return errors
+    state_route = str(state.get("route") or "").strip().upper()
+    state_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
+    if state_route != expected["route"]:
+        errors.append(
+            f"STATE.json route {state_route!r} does not match runtime log init route {expected['route']!r}"
+        )
+    if state_mode != expected["execution_mode"]:
+        errors.append(
+            f"STATE.json execution_mode {state_mode!r} does not match runtime log execution_mode {expected['execution_mode']!r}"
+        )
+    return errors
+
+
+def check_expected(args: argparse.Namespace, state: dict) -> list[str]:
+    """Compare state with route/mode supplied from outside the workspace."""
+    errors: list[str] = []
+    expected_route = getattr(args, "expect_route", None)
+    if isinstance(expected_route, str) and expected_route.strip():
+        if str(state.get("route") or "").strip().upper() != expected_route.strip().upper():
+            errors.append(
+                f"state route {state.get('route')!r} does not match externally expected route {expected_route!r}"
+            )
+    expected_mode = getattr(args, "expect_mode", None)
+    if isinstance(expected_mode, str) and expected_mode.strip():
+        state_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
+        if state_mode != expected_mode.strip().upper():
+            errors.append(
+                f"state execution_mode {state_mode!r} does not match externally expected mode {expected_mode!r}"
+            )
     return errors
 
 
@@ -367,15 +475,16 @@ def run_run_checks(root: Path, rd: Path, timeout: int) -> dict:
 
 
 def validate_stage(rd: Path, root: Path, state: dict, stage: str, timeout: int) -> dict:
-    errors: list[str] = []
+    errors: list[str] = validate_state_provenance(rd, state)
     checks: dict | None = None
     if stage in STAGES:
         errors.extend(validate_contract(rd))
     if stage in {"plan", "produce", "verify", "package", "done"}:
-        errors.extend(validate_plan(rd, root, state))
+        errors.extend(validate_plan(rd, root, state, complete=stage in {"produce", "verify", "package", "done"}))
     if stage in {"produce", "verify", "package", "done"}:
         errors.extend(validate_produce(rd))
     if stage in {"verify", "package", "done"}:
+        errors.extend(validate_manifest_consistency(rd, state))
         checks = run_run_checks(root, rd, timeout)
         errors.extend(checks["errors"])
     return {"ok": not errors, "errors": errors, "run_checks": checks}
@@ -469,9 +578,29 @@ def cmd_mode(args: argparse.Namespace) -> int:
         return fail(args, str(exc))
     if state.get("status") in {"done", "stopped"}:
         return fail(args, f"cannot change execution mode for a {state.get('status')} run")
+    provenance = validate_state_provenance(rd, state)
+    if provenance:
+        return fail(args, "; ".join(provenance))
     mode = args.execution_mode.strip().upper()
     if mode not in EXECUTION_MODES:
         return fail(args, "execution-mode must be SOLO or ORCH")
+    current_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
+    if mode != current_mode:
+        if not isinstance(args.reason, str) or not args.reason.strip():
+            return fail(args, "changing execution mode requires --reason")
+        if state.get("stage") not in {"contract", "plan"}:
+            return fail(
+                args,
+                "execution mode can only be changed during the contract or plan stage",
+            )
+        if current_mode == "ORCH" and mode == "SOLO":
+            orchestration_dir = rd / "orchestration"
+            if orchestration_dir.is_dir() and any(p.is_file() for p in orchestration_dir.rglob("*")):
+                return fail(
+                    args,
+                    "cannot downgrade ORCH to SOLO after orchestration artifacts exist; "
+                    "keep ORCH or remove orchestration/ deliberately",
+                )
     state["execution_mode"] = mode
     if args.reason is not None:
         state["execution_reason"] = args.reason.strip()
@@ -553,6 +682,9 @@ def cmd_gate(args: argparse.Namespace) -> int:
         rd, state = load_state(root, args.slug)
     except RuntimeError as exc:
         return fail(args, str(exc))
+    expected_errors = check_expected(args, state)
+    if expected_errors:
+        return fail(args, "; ".join(expected_errors), errors=expected_errors)
     if state.get("status") == "stopped":
         return fail(args, "run is stopped; gate will not advance it")
     stage = state.get("stage")
@@ -627,6 +759,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
         rd, state = load_state(root, args.slug)
     except RuntimeError as exc:
         return fail(args, str(exc))
+    expected_errors = check_expected(args, state)
+    if expected_errors:
+        return fail(args, "; ".join(expected_errors), errors=expected_errors)
     if state.get("status") != "done" or state.get("stage") != "done":
         return fail(
             args,
@@ -680,6 +815,14 @@ def _find_run_checks(here: Path) -> Path | None:
     return None
 
 
+def _find_orchestrator(here: Path) -> Path | None:
+    for name in ("orchestrate.py", "B_ORCHESTRATE.py"):
+        candidate = here / name
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def cmd_selftest(args: argparse.Namespace) -> int:
     """Negative and mutation tests for the controller and its integration with run_checks."""
     cases: list[str] = []
@@ -693,6 +836,11 @@ def cmd_selftest(args: argparse.Namespace) -> int:
             print("FAIL: cannot find run_checks.py or B_RUN_CHECKS.py next to the controller", file=sys.stderr)
             return 1
         shutil.copy2(source_checks, checks / "run_checks.py")
+        source_orchestrator = _find_orchestrator(Path(__file__).resolve().parent)
+        if source_orchestrator is None:
+            print("FAIL: cannot find orchestrate.py or B_ORCHESTRATE.py next to the controller", file=sys.stderr)
+            return 1
+        shutil.copy2(source_orchestrator, checks / "orchestrate.py")
         shutil.copy2(Path(__file__).resolve(), checks / "foundry_run.py")
         script = checks / "foundry_run.py"
 
@@ -707,6 +855,21 @@ def cmd_selftest(args: argparse.Namespace) -> int:
             if proc.returncode != expect:
                 raise AssertionError(
                     f"{args}: expected exit {expect}, got {proc.returncode}\n"
+                    f"stdout: {proc.stdout[:2000]}\nstderr: {proc.stderr[:1000]}"
+                )
+            return proc
+
+        def run_orchestrator(args: list[str], expect: int = 0) -> subprocess.CompletedProcess:
+            proc = subprocess.run(
+                [sys.executable, str(checks / "orchestrate.py")] + args,
+                cwd=str(workspace),
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            if proc.returncode != expect:
+                raise AssertionError(
+                    f"orchestrate {args}: expected exit {expect}, got {proc.returncode}\n"
                     f"stdout: {proc.stdout[:2000]}\nstderr: {proc.stderr[:1000]}"
                 )
             return proc
@@ -793,6 +956,180 @@ def cmd_selftest(args: argparse.Namespace) -> int:
         run(["gate", "--slug", "alpha"])
         run(["verify", "--slug", "alpha"])
         cases.append("repair restores done and passes external verify")
+
+        manifest_path = rd / "manifest.json"
+        original_manifest = manifest_path.read_text(encoding="utf-8")
+        data = json.loads(original_manifest)
+        data["route"] = "LITE"
+        manifest_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        failed = run(["verify", "--slug", "alpha"], expect=1)
+        assert "route" in (failed.stdout + failed.stderr)
+        manifest_path.write_text(original_manifest, encoding="utf-8")
+        cases.append("external verify rejects manifest.route downgrade")
+
+        state_path = rd / "STATE.json"
+        original_state = state_path.read_text(encoding="utf-8")
+        data = json.loads(original_state)
+        data["execution_mode"] = "ORCH"
+        state_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        failed = run(["verify", "--slug", "alpha"], expect=1)
+        assert "execution_mode" in (failed.stdout + failed.stderr)
+        state_path.write_text(original_state, encoding="utf-8")
+        run(["verify", "--slug", "alpha"])
+        cases.append("external verify rejects missing/mismatched execution_mode")
+
+        data = json.loads(original_state)
+        data["route"] = "LITE"
+        state_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        data = json.loads(original_manifest)
+        data["route"] = "LITE"
+        manifest_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        failed = run(["verify", "--slug", "alpha"], expect=1)
+        assert "init route" in (failed.stdout + failed.stderr)
+        state_path.write_text(original_state, encoding="utf-8")
+        manifest_path.write_text(original_manifest, encoding="utf-8")
+        cases.append("direct STATE.json route tampering is rejected against the runtime log")
+
+        failed = run(["verify", "--slug", "alpha", "--expect-route", "FOUNDRY"], expect=1)
+        assert "expected route" in (failed.stdout + failed.stderr)
+        run(["verify", "--slug", "alpha", "--expect-route", "BUILD", "--expect-mode", "SOLO"])
+        cases.append("external verify checks externally expected route and execution mode")
+
+        gamma = workspace / "foundry-run" / "gamma"
+        run(["init", "--slug", "gamma", "--route", "BUILD", "--goal", "duplicate candidate selftest"])
+        (gamma / "BRIEF.md").write_text(
+            "# BRIEF\n\n## 验收测试\n- T1: report exists\n", encoding="utf-8"
+        )
+        run(["gate", "--slug", "gamma"])
+        run(["candidate", "--slug", "gamma", "--text", "same candidate"])
+        run(["candidate", "--slug", "gamma", "--text", " same   candidate "])
+        failed = run(["gate", "--slug", "gamma"], expect=1)
+        assert "distinct" in (failed.stdout + failed.stderr)
+        cases.append("plan gate rejects duplicate candidate text")
+
+        omega = workspace / "foundry-run" / "omega"
+        run(
+            [
+                "init",
+                "--slug",
+                "omega",
+                "--route",
+                "BUILD",
+                "--goal",
+                "orch selftest",
+                "--execution-mode",
+                "ORCH",
+            ]
+        )
+        (omega / "BRIEF.md").write_text(
+            "# BRIEF\n\n## 验收测试\n- T1: outputs exist\n", encoding="utf-8"
+        )
+        run(["gate", "--slug", "omega"])
+        run(["candidate", "--slug", "omega", "--text", "orch candidate A"])
+        run(["candidate", "--slug", "omega", "--text", "orch candidate B"])
+        orchestration_dir = omega / "orchestration"
+        (orchestration_dir / "sessions").mkdir(parents=True, exist_ok=True)
+        session_budget = {
+            "max_attempts": 2,
+            "max_tokens": 1000,
+            "max_tool_calls": 5,
+            "max_seconds": 60,
+        }
+        sessions = [
+            {
+                "id": "w1",
+                "kind": "work",
+                "title": "work 1",
+                "depends_on": [],
+                "brief": "orchestration/sessions/w1.md",
+                "inputs": ["BRIEF.md"],
+                "outputs": ["parts/w1/a.md"],
+                "write_scope": ["parts/w1/"],
+                "acceptance": ["T1"],
+                "budget": dict(session_budget),
+            },
+            {
+                "id": "w2",
+                "kind": "work",
+                "title": "work 2",
+                "depends_on": [],
+                "brief": "orchestration/sessions/w2.md",
+                "inputs": ["BRIEF.md"],
+                "outputs": ["parts/w2/b.md"],
+                "write_scope": ["parts/w2/"],
+                "acceptance": ["T1"],
+                "budget": dict(session_budget),
+            },
+            {
+                "id": "v1",
+                "kind": "verify",
+                "title": "independent verify",
+                "depends_on": ["w1", "w2"],
+                "brief": "orchestration/sessions/v1.md",
+                "inputs": ["BRIEF.md"],
+                "outputs": ["verification/v1/report.md"],
+                "write_scope": ["verification/v1/"],
+                "acceptance": ["T1"],
+                "budget": dict(session_budget),
+            },
+        ]
+        plan = {
+            "schema": 1,
+            "mode": "ORCH",
+            "slug": "omega",
+            "topology": "parallel",
+            "reason": "runtime selftest",
+            "budget": {"max_sessions": 8},
+            "sessions": sessions,
+        }
+        (orchestration_dir / "plan.json").write_text(
+            json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        brief_template = (
+            "# 任务书 {sid}\n\n## 目标\n完成工作。\n\n## 输入\nBRIEF.md\n\n"
+            "## 输出\n{out}\n\n## 写范围\n{scope}\n\n## 验收与证据\n运行检查并填结果。\n\n"
+            "## 上下文与预算\n只读输入。\n\n## 停机\n预算用尽即停。\n"
+        )
+        for session in sessions:
+            (omega / session["brief"]).write_text(
+                brief_template.format(
+                    sid=session["id"], out=session["outputs"][0], scope=session["write_scope"][0]
+                ),
+                encoding="utf-8",
+            )
+        run_orchestrator(["init", str(omega), "--json"])
+        downgrade = run(
+            ["mode", "--slug", "omega", "--execution-mode", "SOLO", "--reason", "try downgrade"],
+            expect=1,
+        )
+        assert "orchestration" in (downgrade.stdout + downgrade.stderr)
+        cases.append("ORCH cannot be silently downgraded after orchestration artifacts exist")
+        run(["gate", "--slug", "omega"])
+        (omega / "report.md").write_text(
+            "# Report\n\nAn integrated deliverable from pending ORCH sessions.\n", encoding="utf-8"
+        )
+        omega_state_path = omega / "STATE.json"
+        omega_original_state = omega_state_path.read_text(encoding="utf-8")
+        data = json.loads(omega_original_state)
+        data["execution_mode"] = "SOLO"
+        omega_state_path.write_text(
+            json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        tampered = run(["gate", "--slug", "omega"], expect=1)
+        assert "execution_mode" in (tampered.stdout + tampered.stderr)
+        omega_state_path.write_text(omega_original_state, encoding="utf-8")
+        cases.append("direct STATE.json execution_mode tampering is rejected for ORCH")
+        failed = run(["gate", "--slug", "omega", "--json"], expect=1)
+        payload = json.loads(failed.stdout)
+        assert any(
+            "orchestration" in str(item).lower()
+            or "session" in str(item).lower()
+            or "complete" in str(item).lower()
+            for item in payload["errors"]
+        ), payload["errors"]
+        omega_state = json.loads((omega / "STATE.json").read_text(encoding="utf-8"))
+        assert omega_state["stage"] == "produce" and omega_state["status"] == "active"
+        cases.append("ORCH produce gate rejects incomplete external orchestration")
 
         meta_rd = workspace / "foundry-run" / "meta"
         run(["init", "--slug", "meta", "--route", "META", "--goal", "meta selftest"])
@@ -892,15 +1229,19 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("gate", parents=[common], help="validate the current stage; advance only on success")
     p.add_argument("--slug", required=True)
     p.add_argument("--task-timeout", type=int, default=300, help="per task-check timeout in seconds")
+    p.add_argument("--expect-route", help="externally expected route (BUILD/FOUNDRY/META); fail if state differs")
+    p.add_argument("--expect-mode", help="externally expected execution mode (SOLO/ORCH); fail if state differs")
     p.set_defaults(func=cmd_gate)
 
     p = sub.add_parser(
         "verify",
         parents=[common],
-        help="read-only external final verification (runs task checks) for a done run",
+        help="non-mutating external final verification for a done run (does not write STATE; executes declared task checks)",
     )
     p.add_argument("--slug", required=True)
     p.add_argument("--task-timeout", type=int, default=300, help="per task-check timeout in seconds")
+    p.add_argument("--expect-route", help="externally expected route (BUILD/FOUNDRY/META); fail if state differs")
+    p.add_argument("--expect-mode", help="externally expected execution mode (SOLO/ORCH); fail if state differs")
     p.set_defaults(func=cmd_verify)
 
     p = sub.add_parser("stop", parents=[common], help="mark a non-complete run honestly stopped")

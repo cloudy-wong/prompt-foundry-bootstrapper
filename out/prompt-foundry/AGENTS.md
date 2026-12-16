@@ -27,5 +27,5 @@
 
 - **LITE**：给出可直接使用的结果与等价小契约，完成一次轻量核验即可（无需独立子代理或完整 EVAL）。
 - **BUILD/FOUNDRY/META**：`STATE.json` 的 `status` 与 `stage` 均为 `done`，最后一次 gate 通过，且 `python checks/foundry_run.py verify --slug <slug>` 可独立复核；`BRIEF.md` 的验收项已在 `EVAL.md` 逐项给出证据，结构检查与独立验证已运行；关键缺陷为零或已显著说明。非 LITE 交付包还必须包含 `STATE.md`（由控制器生成）；META 还必须有一条声明了可运行代码 `script`（如 `.py`/`.sh`/`.mjs`，非文档）的 `task_checks` 并已实际运行。
-- **ORCH 额外**：`orchestration/plan.json` 所有会话 done 且 verify 会话独立完成，`python checks/orchestrate.py check <run_dir> --complete` 退出 0；`manifest.json` 写 `execution_mode: "ORCH"` 与 `orchestration` 路径；`run_checks.py` 会复验。
+- **ORCH 额外**：`orchestration/plan.json` 所有会话 done 且 verify 会话独立完成，`python checks/orchestrate.py check <run_dir> --complete` 退出 0；`manifest.json` 写 `execution_mode: "ORCH"` 与 `orchestration` 路径；`run_checks.py` 会复验。结构校验不证明会话隔离/真实性，需外部日志或人工复核。
 - **所有路由**：已告诉用户交付物位置、实际运行结果、限制与下一步；非 LITE 的交付说明附上 `stage/status` 与最后一次 gate 退出码；工作区根存在 `memory/` 时完成记忆步骤。

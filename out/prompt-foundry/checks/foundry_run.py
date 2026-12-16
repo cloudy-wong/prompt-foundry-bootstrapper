@@ -6,8 +6,8 @@ Usage:
     python checks/foundry_run.py init --slug <slug> --route BUILD|FOUNDRY|META --goal "<goal>" [--execution-mode SOLO|ORCH] [--execution-reason "..."]
     python checks/foundry_run.py mode --slug <slug> --execution-mode SOLO|ORCH [--reason "..."]
     python checks/foundry_run.py candidate --slug <slug> --text "<candidate>"
-    python checks/foundry_run.py gate --slug <slug> [--json]
-    python checks/foundry_run.py verify --slug <slug> [--json]
+    python checks/foundry_run.py gate --slug <slug> [--json] [--expect-route ROUTE --expect-mode MODE]
+    python checks/foundry_run.py verify --slug <slug> [--json] [--expect-route ROUTE --expect-mode MODE]
     python checks/foundry_run.py status --slug <slug> [--json]
     python checks/foundry_run.py stop --slug <slug> --reason "<reason>"
     python checks/foundry_run.py selftest
@@ -25,6 +25,11 @@ for an external orchestrator or CI (it does not write STATE, but it does
 execute the declared task checks, so use it on trusted packages): it requires
 a completed run and re-runs the
 structural/runtime checks without trusting earlier self-reports.
+
+STATE.json route/execution_mode are cross-checked against the append-only
+init/mode records in runtime.log.jsonl. An external runner that needs an
+adversarial trust anchor should pass the route and mode it chose itself via
+--expect-route/--expect-mode instead of deriving them from the workspace.
 
 Execution mode SOLO (default) runs in the current session. ORCH selects
 external multi-session orchestration: the plan stage must write
@@ -310,6 +315,74 @@ def validate_manifest_consistency(rd: Path, state: dict) -> list[str]:
     return errors
 
 
+def runtime_log_expectations(rd: Path) -> tuple[dict | None, list[str]]:
+    """Derive route and execution mode from the controller's append-only log."""
+    log_path = rd / "runtime.log.jsonl"
+    if not log_path.is_file():
+        return None, ["runtime.log.jsonl is missing; cannot verify route/execution_mode provenance"]
+    init_route = None
+    init_mode = None
+    found_init = False
+    for line_number, line in enumerate(read_text(log_path).splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            return None, [f"runtime.log.jsonl line {line_number} is not valid JSON"]
+        if not isinstance(record, dict):
+            continue
+        event = record.get("event")
+        if event == "init":
+            found_init = True
+            route = record.get("route")
+            mode = record.get("execution_mode", "SOLO")
+            init_route = route.strip().upper() if isinstance(route, str) else None
+            init_mode = mode.strip().upper() if isinstance(mode, str) else "SOLO"
+        elif event == "mode" and isinstance(record.get("execution_mode"), str):
+            init_mode = record["execution_mode"].strip().upper()
+    if not found_init or init_route is None or init_mode is None:
+        return None, ["runtime.log.jsonl has no valid init record"]
+    return {"route": init_route, "execution_mode": init_mode}, []
+
+
+def validate_state_provenance(rd: Path, state: dict) -> list[str]:
+    """Reject direct STATE.json edits that contradict the controller log."""
+    expected, errors = runtime_log_expectations(rd)
+    if expected is None:
+        return errors
+    state_route = str(state.get("route") or "").strip().upper()
+    state_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
+    if state_route != expected["route"]:
+        errors.append(
+            f"STATE.json route {state_route!r} does not match runtime log init route {expected['route']!r}"
+        )
+    if state_mode != expected["execution_mode"]:
+        errors.append(
+            f"STATE.json execution_mode {state_mode!r} does not match runtime log execution_mode {expected['execution_mode']!r}"
+        )
+    return errors
+
+
+def check_expected(args: argparse.Namespace, state: dict) -> list[str]:
+    """Compare state with route/mode supplied from outside the workspace."""
+    errors: list[str] = []
+    expected_route = getattr(args, "expect_route", None)
+    if isinstance(expected_route, str) and expected_route.strip():
+        if str(state.get("route") or "").strip().upper() != expected_route.strip().upper():
+            errors.append(
+                f"state route {state.get('route')!r} does not match externally expected route {expected_route!r}"
+            )
+    expected_mode = getattr(args, "expect_mode", None)
+    if isinstance(expected_mode, str) and expected_mode.strip():
+        state_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
+        if state_mode != expected_mode.strip().upper():
+            errors.append(
+                f"state execution_mode {state_mode!r} does not match externally expected mode {expected_mode!r}"
+            )
+    return errors
+
+
 def deliverable_files(rd: Path) -> list[Path]:
     found: list[Path] = []
     for path in sorted(rd.rglob("*")):
@@ -402,7 +475,7 @@ def run_run_checks(root: Path, rd: Path, timeout: int) -> dict:
 
 
 def validate_stage(rd: Path, root: Path, state: dict, stage: str, timeout: int) -> dict:
-    errors: list[str] = []
+    errors: list[str] = validate_state_provenance(rd, state)
     checks: dict | None = None
     if stage in STAGES:
         errors.extend(validate_contract(rd))
@@ -505,11 +578,16 @@ def cmd_mode(args: argparse.Namespace) -> int:
         return fail(args, str(exc))
     if state.get("status") in {"done", "stopped"}:
         return fail(args, f"cannot change execution mode for a {state.get('status')} run")
+    provenance = validate_state_provenance(rd, state)
+    if provenance:
+        return fail(args, "; ".join(provenance))
     mode = args.execution_mode.strip().upper()
     if mode not in EXECUTION_MODES:
         return fail(args, "execution-mode must be SOLO or ORCH")
     current_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
     if mode != current_mode:
+        if not isinstance(args.reason, str) or not args.reason.strip():
+            return fail(args, "changing execution mode requires --reason")
         if state.get("stage") not in {"contract", "plan"}:
             return fail(
                 args,
@@ -604,6 +682,9 @@ def cmd_gate(args: argparse.Namespace) -> int:
         rd, state = load_state(root, args.slug)
     except RuntimeError as exc:
         return fail(args, str(exc))
+    expected_errors = check_expected(args, state)
+    if expected_errors:
+        return fail(args, "; ".join(expected_errors), errors=expected_errors)
     if state.get("status") == "stopped":
         return fail(args, "run is stopped; gate will not advance it")
     stage = state.get("stage")
@@ -678,6 +759,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
         rd, state = load_state(root, args.slug)
     except RuntimeError as exc:
         return fail(args, str(exc))
+    expected_errors = check_expected(args, state)
+    if expected_errors:
+        return fail(args, "; ".join(expected_errors), errors=expected_errors)
     if state.get("status") != "done" or state.get("stage") != "done":
         return fail(
             args,
@@ -894,6 +978,23 @@ def cmd_selftest(args: argparse.Namespace) -> int:
         run(["verify", "--slug", "alpha"])
         cases.append("external verify rejects missing/mismatched execution_mode")
 
+        data = json.loads(original_state)
+        data["route"] = "LITE"
+        state_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        data = json.loads(original_manifest)
+        data["route"] = "LITE"
+        manifest_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        failed = run(["verify", "--slug", "alpha"], expect=1)
+        assert "init route" in (failed.stdout + failed.stderr)
+        state_path.write_text(original_state, encoding="utf-8")
+        manifest_path.write_text(original_manifest, encoding="utf-8")
+        cases.append("direct STATE.json route tampering is rejected against the runtime log")
+
+        failed = run(["verify", "--slug", "alpha", "--expect-route", "FOUNDRY"], expect=1)
+        assert "expected route" in (failed.stdout + failed.stderr)
+        run(["verify", "--slug", "alpha", "--expect-route", "BUILD", "--expect-mode", "SOLO"])
+        cases.append("external verify checks externally expected route and execution mode")
+
         gamma = workspace / "foundry-run" / "gamma"
         run(["init", "--slug", "gamma", "--route", "BUILD", "--goal", "duplicate candidate selftest"])
         (gamma / "BRIEF.md").write_text(
@@ -1007,6 +1108,17 @@ def cmd_selftest(args: argparse.Namespace) -> int:
         (omega / "report.md").write_text(
             "# Report\n\nAn integrated deliverable from pending ORCH sessions.\n", encoding="utf-8"
         )
+        omega_state_path = omega / "STATE.json"
+        omega_original_state = omega_state_path.read_text(encoding="utf-8")
+        data = json.loads(omega_original_state)
+        data["execution_mode"] = "SOLO"
+        omega_state_path.write_text(
+            json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        tampered = run(["gate", "--slug", "omega"], expect=1)
+        assert "execution_mode" in (tampered.stdout + tampered.stderr)
+        omega_state_path.write_text(omega_original_state, encoding="utf-8")
+        cases.append("direct STATE.json execution_mode tampering is rejected for ORCH")
         failed = run(["gate", "--slug", "omega", "--json"], expect=1)
         payload = json.loads(failed.stdout)
         assert any(
@@ -1117,15 +1229,19 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("gate", parents=[common], help="validate the current stage; advance only on success")
     p.add_argument("--slug", required=True)
     p.add_argument("--task-timeout", type=int, default=300, help="per task-check timeout in seconds")
+    p.add_argument("--expect-route", help="externally expected route (BUILD/FOUNDRY/META); fail if state differs")
+    p.add_argument("--expect-mode", help="externally expected execution mode (SOLO/ORCH); fail if state differs")
     p.set_defaults(func=cmd_gate)
 
     p = sub.add_parser(
         "verify",
         parents=[common],
-        help="read-only external final verification (runs task checks) for a done run",
+        help="non-mutating external final verification for a done run (does not write STATE; executes declared task checks)",
     )
     p.add_argument("--slug", required=True)
     p.add_argument("--task-timeout", type=int, default=300, help="per task-check timeout in seconds")
+    p.add_argument("--expect-route", help="externally expected route (BUILD/FOUNDRY/META); fail if state differs")
+    p.add_argument("--expect-mode", help="externally expected execution mode (SOLO/ORCH); fail if state differs")
     p.set_defaults(func=cmd_verify)
 
     p = sub.add_parser("stop", parents=[common], help="mark a non-complete run honestly stopped")

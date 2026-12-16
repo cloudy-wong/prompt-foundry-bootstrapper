@@ -79,7 +79,7 @@ This is the usual starting point. Open a Harness session that has file read/writ
    python3 checks/foundry_run.py verify --slug <slug>
    ```
 
-   `gate` actually runs task checks at `verify`/`package` and advances only on exit `0`. `verify` is the read-only final check for an external orchestrator or CI and requires a completed run. `python3 checks/foundry_run.py selftest` and `python3 checks/orchestrate.py selftest` exercise negative and mutation fixtures in temporary workspaces.
+   `gate` actually runs task checks at `verify`/`package` and advances only on exit `0`. `verify` is the non-mutating final check for an external orchestrator or CI: it does not write STATE, but it does execute declared task checks, so use it on trusted packages. `python3 checks/foundry_run.py selftest` and `python3 checks/orchestrate.py selftest` exercise negative and mutation fixtures in temporary workspaces.
 
 The included example is one FOUNDRY-route result. The request that produced it was a multi-turn request for a DSH orchestration system for a multi-stage game project. A comparable one-sentence request is:
 

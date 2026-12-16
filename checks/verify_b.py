@@ -327,7 +327,57 @@ def run_fixture_check(b_root: Path, script: Path) -> tuple[bool, str]:
         if "script" not in (p_doc_script.stdout or p_doc_script.stderr):
             return False, "META doc-script failure did not identify the non-runnable script"
 
-        return True, "valid/invalid fixtures passed; route/STATE/META runtime fixtures enforced"
+        state_mismatch = base / "meta_state_mismatch"
+        shutil.copytree(meta, state_mismatch)
+        (state_mismatch / "STATE.json").write_text(
+            json.dumps({"route": "LITE", "execution_mode": "SOLO"}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        try:
+            p_state_mismatch = subprocess.run(
+                [python, str(script), str(state_mismatch)],
+                cwd=str(b_root),
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return False, f"state-mismatch fixture could not run: {exc}"
+        if p_state_mismatch.returncode == 0:
+            return False, "fixture with mismatched STATE.json route unexpectedly passed"
+        if "route" not in (p_state_mismatch.stdout or p_state_mismatch.stderr):
+            return False, "state-mismatch failure did not identify the route mismatch"
+
+        orch_missing = base / "meta_orch_missing"
+        shutil.copytree(meta, orch_missing)
+        data = json.loads((orch_missing / "manifest.json").read_text(encoding="utf-8"))
+        data["execution_mode"] = "ORCH"
+        data["orchestration"] = "orchestration/plan.json"
+        (orch_missing / "manifest.json").write_text(
+            json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        (orch_missing / "STATE.json").write_text(
+            json.dumps({"route": "META", "execution_mode": "ORCH"}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        with (orch_missing / "STATE.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n- 执行模式：ORCH\n")
+        try:
+            p_orch_missing = subprocess.run(
+                [python, str(script), str(orch_missing)],
+                cwd=str(b_root),
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return False, f"ORCH-missing fixture could not run: {exc}"
+        if p_orch_missing.returncode == 0:
+            return False, "ORCH fixture without orchestration plan unexpectedly passed"
+        if "orchestration" not in (p_orch_missing.stdout or p_orch_missing.stderr):
+            return False, "ORCH-missing failure did not identify orchestration"
+
+        return True, "valid/invalid fixtures passed; route/STATE/META/ORCH runtime fixtures enforced"
 
 
 def run_tool_smoke(b_root: Path, rel: str, with_selftest: bool = False) -> tuple[bool, str]:

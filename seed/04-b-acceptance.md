@@ -37,7 +37,7 @@ python checks/verify_b.py out/prompt-foundry
 13. 外部模式增量已落在 B 中：单写者/子代理共享上下文、上下文压缩与复述（状态文件）、预检护栏、错误压缩、有限重试、最小轨迹、显式控制流；不能只写在 A 的设计文档里。
 14. B 的用户文档（`AGENTS.md`、`INDEX.md`、`README.md`、`CASES.md`）不含构建路径 `out/prompt-foundry`，不含“构建方/构建者/造厂”等构建语境，也不含构建验收报告；用户可以把 B 整体搬走而不改文档。
 15. B 入口明确声明“运行协议而非文档模板”与首个可观察动作（判定路由、写 `STATE.md`），并明确禁止把目录结构仿制成交付物模板；`prompt-system` playbook 要求可运行机制与实际运行证据；B 的 `run_checks.py` 强制要求 `manifest.route`，对非 LITE 交付强制检查 `STATE.md` 的“目标/当前阶段/下一步”，对 META 交付强制至少一条带可运行代码 `script`（非 `.md`/`.txt`）的 `task_checks`（由 `checks/verify_b.py` 的夹具检查证明）。
-16. B 提供 `checks/foundry_run.py` 运行控制器：`--help` 退出 0，`selftest` 在临时工作区通过并覆盖负例/变异（阶段顺序、缺失产物、任务检查失败、文档冒充脚本、篡改后降级、外部 verify）；入口与模块使用 `init/candidate/gate/verify`，完成条件是 `stage=done`、`status=done`（由 `checks/verify_b.py` 实际运行证明）。
+16. B 提供 `checks/foundry_run.py` 运行控制器：`--help` 退出 0，`selftest` 在临时工作区通过并覆盖负例/变异（阶段顺序、缺失产物、任务检查失败、文档冒充脚本、篡改后降级、route/execution_mode 不一致与直接改 STATE.json、重复候选、ORCH 未完成、外部 verify）；入口与模块使用 `init/candidate/gate/verify`，完成条件是 `stage=done`、`status=done`（由 `checks/verify_b.py` 实际运行证明）。
 17. B 支持 `SOLO/ORCH` 执行模式，提供 `modules/15-orchestrate.md`、`checks/orchestrate.py` 与 ORCH 模板；`orchestrate.py --help` 退出 0，`selftest` 通过并覆盖正反例；ORCH 交付的 `manifest.json` 写 `execution_mode="ORCH"` 与 `orchestration` 路径，`run_checks.py` 调用 `orchestrate.py check --complete` 复验（由 `checks/verify_b.py` 实际运行证明）。
 
 `checks/verify_b.py` 会把结果打印出来；把该输出保存到 `work/verify.json`。若脚本失败，按 `modules/20-verify-repair.md` 局部修补，不修改校验器来让检查通过。

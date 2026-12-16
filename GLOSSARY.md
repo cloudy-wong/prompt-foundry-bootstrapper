@@ -38,7 +38,7 @@ This glossary defines the concepts that recur across the repository documentatio
 - **`STATE.md`** — file-based state: current stage, decisions, failures and next steps, for resuming after interruption.
 - **Runtime controller (`checks/foundry_run.py`)** — executable state machine for non-LITE runs: `init`, `candidate`, `status`, `gate`, `verify`, `stop`, `selftest`. It owns `STATE.json`/`STATE.md`; only a passing `gate` advances a stage, and verify/package gates actually execute declared task checks.
 - **Stage gate** — the per-stage validation run by the controller. A failed gate records errors and does not advance; a passing verify/package gate is backed by actual task-check execution, not model self-report.
-- **External `verify`** — a read-only final check for an orchestrator or CI. It requires `stage=done`/`status=done` and re-runs structural and task checks instead of trusting `EVAL.md`.
+- **External `verify`** — a non-mutating final check for an orchestrator or CI. It does not write state, but it does execute declared task checks (use it on trusted packages). It requires `stage=done`/`status=done` and re-runs structural and task checks instead of trusting `EVAL.md`.
 - **`checks/orchestrate.py`** — ORCH controller: validates plan/session briefs, reports ready sessions and launch prompts, records results, and checks completion with `check --complete`.
 - **Deterministic checks** — structure, files, manifests, placeholders, T-id coverage, links and recomputable values decided by scripts; a script's exit code is a hard boundary.
 - **Independent verification** — a fresh context, independent role, subagent or external test tries to falsify each acceptance item; self-review by the author does not count.

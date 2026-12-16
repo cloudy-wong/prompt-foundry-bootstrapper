@@ -10,6 +10,10 @@ Usage:
 Checks (stdlib only):
   * BRIEF.md, EVAL.md, manifest.json exist;
   * manifest.json must declare route (LITE/BUILD/FOUNDRY/META);
+  * when STATE.json exists (a controller-created run), its route and
+    execution_mode must match manifest.route and manifest.execution_mode; a
+    manifest cannot silently downgrade BUILD/FOUNDRY/META to LITE or ORCH to
+    SOLO;
   * manifest files exist relative to <run_dir>;
   * every T-id in BRIEF.md appears in EVAL.md (exact id match: T1 != T10;
     ids inside URLs are ignored);
@@ -274,6 +278,35 @@ def check_runtime_mechanics(root: Path, manifest: dict) -> list[str]:
     return errors
 
 
+def check_runtime_consistency(root: Path, manifest: dict) -> list[str]:
+    """When STATE.json is present, reject manifest route/mode downgrades."""
+    state_file = root / "STATE.json"
+    if not state_file.is_file():
+        return []
+    try:
+        state = json.loads(read_text(state_file))
+    except json.JSONDecodeError as exc:
+        return [f"STATE.json is not valid JSON: {exc}"]
+    if not isinstance(state, dict):
+        return ["STATE.json must contain a JSON object"]
+    errors: list[str] = []
+    state_route = state.get("route")
+    manifest_route = manifest.get("route")
+    if isinstance(state_route, str) and state_route.strip() and isinstance(manifest_route, str) and manifest_route.strip():
+        if state_route.strip().upper() != manifest_route.strip().upper():
+            errors.append(
+                f"STATE.json route {state_route!r} does not match manifest.route {manifest_route!r}"
+            )
+    state_mode = str(state.get("execution_mode") or "SOLO").strip().upper()
+    raw_mode = manifest.get("execution_mode", "SOLO")
+    manifest_mode = raw_mode.strip().upper() if isinstance(raw_mode, str) and raw_mode.strip() else "SOLO"
+    if manifest_mode != state_mode:
+        errors.append(
+            f"STATE.json execution_mode {state_mode!r} does not match manifest.execution_mode {manifest_mode!r}"
+        )
+    return errors
+
+
 def check_orchestration(root: Path, manifest: dict) -> tuple[list[str], dict]:
     """Validate ORCH execution mode via the sibling orchestrate.py controller."""
     errors: list[str] = []
@@ -466,6 +499,7 @@ def main(argv: list[str] | None = None) -> int:
     # Task-specific check declarations (route/task_checks) and EVAL evidence.
     errors.extend(check_task_checks(root, manifest, eval_text))
     errors.extend(check_runtime_mechanics(root, manifest))
+    errors.extend(check_runtime_consistency(root, manifest))
     orch_errors, orch_info = check_orchestration(root, manifest)
     errors.extend(orch_errors)
     stats.update(orch_info)
