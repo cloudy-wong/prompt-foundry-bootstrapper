@@ -35,26 +35,7 @@ jobs:
       - name: Verify B
         run: python3 checks/verify_b.py out/prompt-foundry
 
-  example:
-    name: Example tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: out/prompt-foundry/foundry-run/shenzhen-ai-orchestrator
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Run orchestrator tests
-        run: node --test --test-concurrency=1 tests/*.test.mjs
-
-      - name: Check example structure
-        run: node checks/check-kit.mjs
+      - name: Run B runtime and ORCH self-tests
+        run: |
+          python3 out/prompt-foundry/checks/foundry_run.py selftest
+          python3 out/prompt-foundry/checks/orchestrate.py selftest
