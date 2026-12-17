@@ -65,3 +65,9 @@ LITE 纯回答不加 playbook；有文件/系统交付再加载一个。
 - 交付包在 `foundry-run/<slug>/`：`BRIEF.md`、成品、`manifest.json`、`EVAL.md`、`STATE.md`；ORCH 另含 `orchestration/`。
 
 - `foundry-run/` 顶层除占位 `.gitkeep` 外只放 `<slug>/` 运行目录；一次运行独占一个目录，内容按用途归类（组织规则见 `modules/60-package.md`）。
+
+<!-- RW-PF-HOOK:BEGIN -->
+## 需求系统接入
+- 项目开发类请求在写契约前必须先执行 `modules/05-requirements-workshop.md`；系统本体在 `requirements-workshop/`，需求输出集中在 `requirements-workshop/output/`。
+- PF 只从 `requirements-workshop/output/rw-<slug>/requirements-pack.json` 读取 RW 生成的需求，并核对同目录的阶段确认记录（`CONFIRMATION-01/02/03-*`）与 `CONFIRMATION.json`；未获用户对当前阶段/全部关键点的确认不得进入后续阶段或生产。
+<!-- RW-PF-HOOK:END -->

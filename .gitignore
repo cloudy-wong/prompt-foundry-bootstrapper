@@ -8,6 +8,10 @@ runs/
 out/prompt-foundry/foundry-run/*
 !out/prompt-foundry/foundry-run/.gitkeep
 
+# requirements-workshop: sync the output placeholder README only
+out/prompt-foundry/requirements-workshop/output/*
+!out/prompt-foundry/requirements-workshop/output/README.md
+
 # Python
 __pycache__/
 *.py[cod]

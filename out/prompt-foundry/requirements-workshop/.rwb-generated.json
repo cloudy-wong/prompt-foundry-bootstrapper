@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "tool": "requirements-workshop-builder",
+  "rwb_version": "1.0.0",
+  "generated_at": "2026-12-16T16:36:33+00:00",
+  "factory": "factory/rw",
+  "files": 26
+}

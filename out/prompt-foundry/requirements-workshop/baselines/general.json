@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "domain": "general",
+  "label": "通用项目",
+  "signals": ["活动", "课程", "报告", "调研", "营销", "内容", "硬件", "制造", "咨询", "方案", "出版", "影视"],
+  "layers": [
+    {
+      "id": "goal",
+      "name": "目标与价值",
+      "dimensions": [
+        {
+          "id": "goal.scope",
+          "name": "目标与范围",
+          "critical": true,
+          "need": "明确要解决的问题、目标、范围与非目标。",
+          "acceptance": "目标、范围、非目标、约束与成功标准可判定。",
+          "signals": ["目标", "范围", "非目标", "成功标准", "问题"]
+        },
+        {
+          "id": "goal.audience_value",
+          "name": "受众与价值主张",
+          "critical": true,
+          "need": "明确受众、使用场景与核心价值。",
+          "acceptance": "目标受众、场景、需求与价值承诺清楚。",
+          "signals": ["受众", "用户", "场景", "价值", "需求"]
+        }
+      ]
+    },
+    {
+      "id": "deliverable",
+      "name": "交付物与内容",
+      "dimensions": [
+        {
+          "id": "deliverable.inventory",
+          "name": "交付物与内容清单",
+          "critical": true,
+          "need": "列出全部交付物、内容单元、格式与依赖。",
+          "acceptance": "交付物清单含格式、数量/范围、优先级、依赖与责任。",
+          "signals": ["交付物", "清单", "内容", "格式", "依赖", "成果"]
+        },
+        {
+          "id": "deliverable.quality_bar",
+          "name": "质量与体验标准",
+          "critical": true,
+          "need": "定义质量、呈现与体验的验收标准。",
+          "acceptance": "质量门槛、评审方式与可判定的验收示例明确。",
+          "signals": ["质量", "标准", "体验", "评审", "呈现"]
+        }
+      ]
+    },
+    {
+      "id": "assurance",
+      "name": "验证与保障",
+      "dimensions": [
+        {
+          "id": "assurance.verification",
+          "name": "验收与验证",
+          "critical": true,
+          "need": "定义验证策略、验收人与证据。",
+          "acceptance": "验收项、方法、证据形式和责任人明确。",
+          "signals": ["验收", "验证", "测试", "检查", "证据"]
+        },
+        {
+          "id": "assurance.risk_compliance",
+          "name": "风险、合规与隐私",
+          "critical": true,
+          "need": "识别风险、依赖、合规与隐私要求。",
+          "acceptance": "风险清单、缓解措施、合规/隐私检查与负责人明确。",
+          "signals": ["风险", "合规", "隐私", "版权", "依赖"]
+        }
+      ]
+    },
+    {
+      "id": "execution",
+      "name": "执行与交付",
+      "dimensions": [
+        {
+          "id": "execution.plan_resources",
+          "name": "计划与资源",
+          "critical": true,
+          "need": "制定里程碑、预算、人员与变更控制。",
+          "acceptance": "里程碑、工期、预算、人员与变更流程可行。",
+          "signals": ["计划", "里程碑", "预算", "人员", "工期", "排期"]
+        },
+        {
+          "id": "execution.handover",
+          "name": "移交与文档",
+          "critical": true,
+          "need": "准备文档、培训与移交。",
+          "acceptance": "文档、培训、移交清单与负责人明确。",
+          "signals": ["移交", "文档", "培训", "交接", "知识库"]
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "name": "上线与持续运营",
+      "dimensions": [
+        {
+          "id": "operations.launch",
+          "name": "发布与运营准备",
+          "critical": true,
+          "need": "定义发布、运营、客服与应急准备。",
+          "acceptance": "发布清单、运营流程、客服与应急预案明确。",
+          "signals": ["上线", "发布", "运营", "客服", "应急"]
+        },
+        {
+          "id": "operations.measurement",
+          "name": "测量与迭代",
+          "critical": false,
+          "need": "定义效果指标、反馈与迭代机制。",
+          "acceptance": "指标、采集方式、复盘与改进节奏明确。",
+          "signals": ["指标", "反馈", "复盘", "迭代", "测量"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "schema_version": "1.0",
+  "domain": "game",
+  "label": "游戏",
+  "signals": ["游戏", "game", "玩家", "关卡", "玩法", "steam", "手游", "主机", "卡牌", "rpg", "roguelike"],
+  "layers": [
+    {
+      "id": "design",
+      "name": "设计与策划",
+      "dimensions": [
+        {
+          "id": "design.vision",
+          "name": "产品定位与核心体验",
+          "critical": true,
+          "need": "明确目标玩家、核心体验承诺、差异化与可量化的成功标准。",
+          "acceptance": "目标玩家画像、核心体验一句话、与同类产品的差异、可验证的成功指标均已确定。",
+          "signals": ["目标玩家", "受众", "核心体验", "定位", "差异化", "卖点", "愿景"]
+        },
+        {
+          "id": "design.core_loop",
+          "name": "核心玩法循环",
+          "critical": true,
+          "need": "定义一局游戏的目标、决策、反馈、奖励与结束条件。",
+          "acceptance": "能画出一局的核心循环，列出关键决策与胜负条件，并用原型或规则说明验证。",
+          "signals": ["核心循环", "玩法循环", "核心玩法", "回合", "卡牌构筑", "出牌", "决策", "胜负条件"]
+        },
+        {
+          "id": "design.content_systems",
+          "name": "系统与内容规划",
+          "critical": true,
+          "need": "列明玩法系统、内容类型、模式与它们之间的依赖。",
+          "acceptance": "系统与内容清单含优先级、依赖与 MVP 边界；单人战役、卡牌与模组等模式有归属。",
+          "signals": ["系统", "内容", "文明", "战役", "关卡", "卡牌池", "阵营", "玩法模式"]
+        },
+        {
+          "id": "design.progression_economy",
+          "name": "成长与数值经济",
+          "critical": true,
+          "need": "定义成长路径、资源产出与消耗、解锁节奏与数值边界。",
+          "acceptance": "成长与经济表含来源、消耗、节奏、上限与验证方法。",
+          "signals": ["成长", "进度", "经济", "资源", "卡组", "解锁", "数值", "平衡"]
+        },
+        {
+          "id": "design.production_plan",
+          "name": "范围与制作计划",
+          "critical": true,
+          "need": "确定范围、里程碑、资源、预算与变更控制。",
+          "acceptance": "MVP 范围、里程碑、人员与预算、风险及砍需求顺序已获批。",
+          "signals": ["里程碑", "排期", "范围", "预算", "团队", "立项", "计划", "MVP"]
+        }
+      ]
+    },
+    {
+      "id": "art_audio",
+      "name": "美术与音频资产",
+      "dimensions": [
+        {
+          "id": "art_audio.visual_style",
+          "name": "美术风格与视觉规范",
+          "critical": true,
+          "need": "确定美术风格、参考、色彩与视觉规范。",
+          "acceptance": "视觉规范包含参考板、色彩与材质、UI 风格及可判定的风格验收。",
+          "signals": ["美术风格", "视觉", "画风", "风格指南", "美术方向", "参考板"]
+        },
+        {
+          "id": "art_audio.asset_production",
+          "name": "资产清单与生产",
+          "critical": true,
+          "need": "列出角色、场景、道具、UI 与音频等资产清单及数量与规格。",
+          "acceptance": "资产清单含规格、数量、优先级、负责人或来源与验收标准。",
+          "signals": ["角色", "场景", "道具", "UI美术", "图标", "立绘", "模型", "资产清单"]
+        },
+        {
+          "id": "art_audio.animation_audio",
+          "name": "动画、特效与音频",
+          "critical": true,
+          "need": "定义动画、特效、音乐、音效与配音的范围和标准。",
+          "acceptance": "动画与音频清单含触发点、时长、响度、来源与授权及验收标准。",
+          "signals": ["动画", "特效", "音乐", "音效", "配音", "音频"]
+        },
+        {
+          "id": "art_audio.pipeline_rights",
+          "name": "资产管线与版权",
+          "critical": true,
+          "need": "定义资产工具、命名、版本、外包与版权合规。",
+          "acceptance": "资产管线、源文件归档、授权或版权证据与外包验收流程明确。",
+          "signals": ["外包", "素材库", "版权", "授权", "资产管线", "源文件"]
+        }
+      ]
+    },
+    {
+      "id": "tech",
+      "name": "程序与技术",
+      "dimensions": [
+        {
+          "id": "tech.architecture",
+          "name": "技术架构与选型",
+          "critical": true,
+          "need": "定义客户端与服务端架构、引擎、模块边界与关键数据流。",
+          "acceptance": "架构图、技术选型理由、模块职责、接口与失败降级明确。",
+          "signals": ["架构", "模块", "引擎", "技术选型", "客户端", "服务端", "代码结构"]
+        },
+        {
+          "id": "tech.gameplay_systems",
+          "name": "玩法系统实现",
+          "critical": true,
+          "need": "实现核心玩法、规则、AI、输入与内容加载。",
+          "acceptance": "玩法系统有规格、数据驱动方式与可重复验证的功能或回归测试。",
+          "signals": ["战斗", "卡牌逻辑", "规则", "AI", "输入", "技能", "系统实现"]
+        },
+        {
+          "id": "tech.data_network",
+          "name": "数据、存档与网络",
+          "critical": true,
+          "need": "定义数据、存档、账号、网络通信与同步策略。",
+          "acceptance": "数据模型、存档版本与迁移、联网协议或状态同步、异常恢复明确。",
+          "signals": ["存档", "数据", "配置", "网络", "联机", "同步", "账号", "后端", "数据库"]
+        },
+        {
+          "id": "tech.tools_performance",
+          "name": "工具链、性能与平台",
+          "critical": true,
+          "need": "建立构建、工具链、平台适配与性能预算。",
+          "acceptance": "构建与发布流水线、平台清单、性能预算与 profiling 方法可执行。",
+          "signals": ["构建", "CI", "工具链", "性能", "帧率", "内存", "加载", "优化", "平台适配"]
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "name": "UI/UX 与可玩性",
+      "dimensions": [
+        {
+          "id": "experience.ui_flows",
+          "name": "界面与操作流程",
+          "critical": true,
+          "need": "设计信息架构、界面流程与关键操作路径。",
+          "acceptance": "用户旅程、流程图、界面清单与关键路径均覆盖空、错、超时等状态。",
+          "signals": ["界面", "交互", "流程", "菜单", "UI", "用户体验", "操作路径"]
+        },
+        {
+          "id": "experience.readability_accessibility",
+          "name": "可读性、引导与无障碍",
+          "critical": true,
+          "need": "保证信息可读、反馈清楚、新手可上手、输入可适配。",
+          "acceptance": "字号、对比度、色弱、键位、引导与提示等检查项有验收标准。",
+          "signals": ["可读性", "新手引导", "提示", "反馈", "无障碍", "键位", "色弱", "字号"]
+        },
+        {
+          "id": "experience.playability",
+          "name": "可玩性与节奏调优",
+          "critical": true,
+          "need": "定义并调优难度、节奏、策略深度、反馈与重玩价值。",
+          "acceptance": "可玩性目标、调优变量、试玩指标与迭代节奏明确。",
+          "signals": ["可玩性", "难度", "节奏", "爽感", "策略深度", "重玩", "反馈感"]
+        },
+        {
+          "id": "experience.retention_quality",
+          "name": "长期动机与品质一致性",
+          "critical": true,
+          "need": "定义长期目标、成就、收集、持续动机与界面/交互品质底线。",
+          "acceptance": "留存与回流机制、成就与收集、关键界面状态品质检查和不强迫行为的边界明确。",
+          "signals": ["留存", "长期目标", "成就", "收集", "社交", "持续动机", "界面品质"]
+        }
+      ]
+    },
+    {
+      "id": "qa",
+      "name": "测试与质量保障",
+      "dimensions": [
+        {
+          "id": "qa.test_strategy_cases",
+          "name": "测试策略与用例",
+          "critical": true,
+          "need": "制定测试策略、范围、用例与通过标准。",
+          "acceptance": "测试层次、关键用例、测试数据与验收门槛明确。",
+          "signals": ["测试策略", "测试计划", "用例", "测试范围"]
+        },
+        {
+          "id": "qa.functional_regression",
+          "name": "功能与回归测试",
+          "critical": true,
+          "need": "覆盖功能、集成与回归，防止修复引起回归。",
+          "acceptance": "自动化或手工功能与回归套件、触发条件与责任明确。",
+          "signals": ["回归", "功能测试", "集成测试", "自动化测试", "验收测试"]
+        },
+        {
+          "id": "qa.performance_compatibility",
+          "name": "性能、兼容与安全测试",
+          "critical": true,
+          "need": "覆盖性能、兼容性、稳定性与安全测试。",
+          "acceptance": "目标平台矩阵、性能基线、压力与安全测试及通过标准明确。",
+          "signals": ["兼容性", "性能测试", "压力测试", "稳定性", "安全测试"]
+        },
+        {
+          "id": "qa.playtest_balance",
+          "name": "试玩与平衡验证",
+          "critical": true,
+          "need": "用试玩与内测验证可玩性、平衡与新手体验。",
+          "acceptance": "试玩计划、样本、指标、问题分级与迭代闭环明确。",
+          "signals": ["试玩", "内测", "可玩性测试", "平衡测试", "用户测试", "反馈测试"]
+        },
+        {
+          "id": "qa.telemetry_release",
+          "name": "遥测、缺陷与发布门禁",
+          "critical": false,
+          "need": "设计遥测、缺陷管理与发布门禁。",
+          "acceptance": "埋点与指标、缺陷流程、发布检查表与回滚条件明确。",
+          "signals": ["埋点", "遥测", "崩溃", "缺陷管理", "发布门禁"]
+        }
+      ]
+    },
+    {
+      "id": "ops",
+      "name": "运营、合规与移交",
+      "dimensions": [
+        {
+          "id": "ops.launch_operations",
+          "name": "发行与上线运营",
+          "critical": true,
+          "need": "定义发行、商店、上线与运营准备。",
+          "acceptance": "发行平台、商店素材与页面、上线清单、客服与活动准备明确。",
+          "signals": ["上线", "发行", "运营", "商店", "Steam", "发布", "市场"]
+        },
+        {
+          "id": "ops.compliance",
+          "name": "合规、隐私与版权",
+          "critical": true,
+          "need": "处理隐私、许可、分级、版权与平台合规。",
+          "acceptance": "合规清单、数据与隐私政策、许可与平台审核项有证据。",
+          "signals": ["合规", "隐私", "分级", "许可证", "版权", "法务"]
+        },
+        {
+          "id": "ops.monetization",
+          "name": "定价与商业化",
+          "critical": false,
+          "need": "确定定价与商业化模式并评估玩家影响。",
+          "acceptance": "定价与模式、付费点、伦理与平台风险及验证假设明确。",
+          "signals": ["商业化", "付费", "买断", "内购", "DLC", "定价"]
+        },
+        {
+          "id": "ops.docs_handover",
+          "name": "文档与维护移交",
+          "critical": true,
+          "need": "准备设计、技术、运营文档与维护移交。",
+          "acceptance": "文档索引、维护与移交清单、知识库与负责人明确。",
+          "signals": ["文档", "移交", "维护", "交接", "知识库"]
+        }
+      ]
+    }
+  ]
+}

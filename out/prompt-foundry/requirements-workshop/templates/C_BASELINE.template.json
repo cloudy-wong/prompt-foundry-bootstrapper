@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "domain": "game",
+  "product": "产品名称与一句话形态",
+  "core_value": "这个产品必须交付的核心体验或核心价值",
+  "layers": [
+    {
+      "id": "design",
+      "name": "设计与策划",
+      "dimensions": [
+        {
+          "id": "design.vision",
+          "name": "产品定位与核心体验",
+          "critical": true,
+          "origin": "domain_skeleton",
+          "need": "保留或细化骨架中的 need；说明 C 为什么需要这个维度。"
+        },
+        {
+          "id": "design.steam_release",
+          "name": "Steam 商店与发行接入",
+          "critical": true,
+          "origin": "dynamic",
+          "need": "新增维度的 C 要求：完整覆盖该平台发行所需的商店、成就、云存档与接入决策。",
+          "reason": "原请求明确要求在 Steam 上线，因此属于完整产物 C。"
+        }
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "dimension_id": "ops.monetization",
+      "reason": "用户明确要求先做无商业化原型；原因必须具体。",
+      "basis": "user",
+      "confirmed_by_user": true
+    }
+  ],
+  "calibration": [
+    {
+      "decision": "keep",
+      "target": "game 领域骨架",
+      "source": "domain_skeleton",
+      "reason": "用户未提出删除；按骨架保留全部关键维度。"
+    },
+    {
+      "decision": "add",
+      "target": "design.steam_release",
+      "source": "dynamic",
+      "reason": "请求提到 Steam 上线，补充平台发行维度。"
+    }
+  ]
+}

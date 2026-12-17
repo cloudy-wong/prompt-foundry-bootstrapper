@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "dimension_id": "experience.ui_flows",
+      "title": "关键界面流程清单",
+      "requirement": "列出全部关键界面流程，包含空、错、超时与无权限状态；关键路径必须可由键盘完成。",
+      "acceptance": "流程清单逐项通过评审；每个关键路径有可复现操作步骤与状态检查。",
+      "priority": "must",
+      "resolution": "supplemented"
+    },
+    {
+      "id": "REQ-002",
+      "dimension_id": "design.vision",
+      "title": "目标玩家与差异化",
+      "requirement": "明确目标玩家画像、核心体验承诺、与同类产品的差异及至少 3 项可量化成功指标。",
+      "acceptance": "一页定位文档包含以上四项，指标有数据来源与目标值。",
+      "priority": "must",
+      "resolution": "clarified"
+    }
+  ]
+}

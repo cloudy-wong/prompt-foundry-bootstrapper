@@ -1,0 +1,43 @@
+{
+  "name": "requirements-workshop",
+  "version": "1.1.0",
+  "entry": "AGENTS.md",
+  "index": "INDEX.md",
+  "description": "需求系统：对模糊需求做 C 完整性审计与补齐，生成内容集中到 output/，提供确定性预检、闭包门禁、requirements pack 与用户确认记录；可接入 Prompt Foundry。",
+  "requires": "Python 3.8+（标准库）",
+  "files": [
+    "AGENTS.md",
+    "INDEX.md",
+    "README.md",
+    "baselines/game.json",
+    "baselines/general.json",
+    "baselines/software.json",
+    "cases/clear-request-skip.md",
+    "cases/unresolved-gap-blocks.md",
+    "cases/vague-game-trigger.md",
+    "checks/rw_core.py",
+    "checks/rw_run.py",
+    "checks/rw_confirm.py",
+    "examples/sample_request_skip.md",
+    "examples/vague_game_request.md",
+    "integration/PF_HOOK.md",
+    "integration/install_pf_hook.py",
+    "integration/modules/05-requirements-workshop.md",
+    "modules/00-intake.md",
+    "modules/10-baseline.md",
+    "modules/20-audit.md",
+    "modules/30-closure.md",
+    "modules/40-verify.md",
+    "templates/COVERAGE.template.json",
+    "templates/C_BASELINE.template.json",
+    "templates/DECISIONS.template.json",
+    "templates/REQUIREMENTS.template.json"
+  ],
+  "checks": [
+    "python checks/rw_run.py --help",
+    "python checks/rw_run.py selftest",
+    "python checks/rw_run.py precheck --request-file examples/vague_game_request.md --json",
+    "python integration/install_pf_hook.py --help",
+    "python checks/rw_confirm.py --help"
+  ]
+}

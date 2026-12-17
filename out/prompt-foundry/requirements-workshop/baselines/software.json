@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.0",
+  "domain": "software",
+  "label": "软件/应用",
+  "signals": ["软件", "应用", "app", "网站", "平台", "系统", "后台", "小程序", "web", "api", "saas", "桌面应用"],
+  "layers": [
+    {
+      "id": "product",
+      "name": "产品与体验",
+      "dimensions": [
+        {
+          "id": "product.vision",
+          "name": "产品定位与范围",
+          "critical": true,
+          "need": "明确目标用户、核心价值、范围与非目标。",
+          "acceptance": "目标用户、问题、价值主张、范围与非目标、成功指标可判定。",
+          "signals": ["目标用户", "用户痛点", "价值主张", "产品定位", "范围", "成功指标"]
+        },
+        {
+          "id": "product.user_flows",
+          "name": "用户流程与交互",
+          "critical": true,
+          "need": "定义关键用户旅程、操作流程与状态。",
+          "acceptance": "关键旅程、页面与流程、空/错/权限/超时状态均有说明。",
+          "signals": ["用户流程", "用户旅程", "交互", "操作路径", "页面", "信息架构"]
+        },
+        {
+          "id": "product.ui_accessibility",
+          "name": "UI 质量与无障碍",
+          "critical": true,
+          "need": "定义界面品质、可读性、一致性和无障碍要求。",
+          "acceptance": "组件与状态规范、字号与对比度、键盘/读屏等无障碍检查有验收标准。",
+          "signals": ["界面", "UI", "可读性", "无障碍", "对比度", "组件", "视觉一致性"]
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "name": "架构与数据",
+      "dimensions": [
+        {
+          "id": "architecture.system",
+          "name": "系统架构与技术选型",
+          "critical": true,
+          "need": "定义组件边界、技术栈、接口与扩展/失败策略。",
+          "acceptance": "架构图、技术选型理由、接口协议、容量与故障降级明确。",
+          "signals": ["架构", "技术选型", "模块", "接口", "扩展性", "容错", "部署单元"]
+        },
+        {
+          "id": "architecture.data",
+          "name": "数据模型与持久化",
+          "critical": true,
+          "need": "定义核心实体、数据流、存储、保留与迁移。",
+          "acceptance": "数据模型、生命周期、备份/恢复、迁移与删除策略明确。",
+          "signals": ["数据模型", "数据库", "存储", "持久化", "迁移", "备份"]
+        },
+        {
+          "id": "architecture.integration_security",
+          "name": "集成与安全边界",
+          "critical": true,
+          "need": "定义外部集成、认证授权、密钥与信任边界。",
+          "acceptance": "集成清单、认证授权方案、密钥管理与攻击面/威胁模型明确。",
+          "signals": ["集成", "第三方", "认证", "授权", "密钥", "安全", "权限"]
+        }
+      ]
+    },
+    {
+      "id": "implementation",
+      "name": "实现与工程",
+      "dimensions": [
+        {
+          "id": "implementation.core_features",
+          "name": "核心功能实现",
+          "critical": true,
+          "need": "覆盖核心业务规则、异常流程与可验收行为。",
+          "acceptance": "核心功能有规格、边界条件和测试可验证的完成定义。",
+          "signals": ["核心功能", "业务逻辑", "规则", "异常流程", "完成定义"]
+        },
+        {
+          "id": "implementation.frontend_backend",
+          "name": "前后端与组件质量",
+          "critical": true,
+          "need": "定义前后端职责、状态管理、性能与代码质量底线。",
+          "acceptance": "组件/模块职责、状态与错误处理、性能预算和代码质量门禁明确。",
+          "signals": ["前端", "后端", "组件", "状态管理", "代码质量", "性能预算"]
+        },
+        {
+          "id": "implementation.tooling_env",
+          "name": "工具链与环境",
+          "critical": true,
+          "need": "建立开发、构建、测试与配置环境。",
+          "acceptance": "本地/CI 构建测试、配置与环境变量、依赖与版本策略可复现。",
+          "signals": ["工具链", "构建", "CI", "环境", "配置", "依赖"]
+        }
+      ]
+    },
+    {
+      "id": "quality",
+      "name": "测试与质量保障",
+      "dimensions": [
+        {
+          "id": "quality.test_strategy",
+          "name": "测试策略与用例",
+          "critical": true,
+          "need": "定义测试层次、范围、数据与通过标准。",
+          "acceptance": "单元/集成/端到端/验收策略、用例与门槛明确。",
+          "signals": ["测试策略", "测试计划", "用例", "验收测试", "测试数据"]
+        },
+        {
+          "id": "quality.functional_regression",
+          "name": "功能与回归",
+          "critical": true,
+          "need": "覆盖功能、集成、回归与缺陷管理。",
+          "acceptance": "功能/回归套件、缺陷分级与复现/关闭标准明确。",
+          "signals": ["功能测试", "回归", "集成测试", "缺陷管理", "自动化测试"]
+        },
+        {
+          "id": "quality.performance_security",
+          "name": "性能、稳定性与安全",
+          "critical": true,
+          "need": "覆盖性能、可靠性、兼容性与安全验证。",
+          "acceptance": "性能基线、可靠性/压力、兼容性矩阵与安全测试及阈值明确。",
+          "signals": ["性能测试", "压力测试", "稳定性", "安全测试", "兼容性"]
+        }
+      ]
+    },
+    {
+      "id": "delivery",
+      "name": "交付与移交",
+      "dimensions": [
+        {
+          "id": "delivery.deployment",
+          "name": "部署与发布",
+          "critical": true,
+          "need": "定义部署环境、发布流程、回滚与权限。",
+          "acceptance": "环境矩阵、发布/回滚/审批流程、初始化与凭据交接明确。",
+          "signals": ["部署", "发布", "上线", "回滚", "环境", "权限"]
+        },
+        {
+          "id": "delivery.documentation_training",
+          "name": "文档与培训",
+          "critical": true,
+          "need": "提供设计、操作、运维与培训文档。",
+          "acceptance": "文档索引、读者、更新责任与培训/验收方式明确。",
+          "signals": ["文档", "培训", "使用说明", "运维手册", "知识库"]
+        },
+        {
+          "id": "delivery.handover_maintenance",
+          "name": "维护与移交",
+          "critical": false,
+          "need": "定义维护责任、SLI/SLO、变更与后续路线。",
+          "acceptance": "维护责任、服务指标、变更流程与后续路线明确。",
+          "signals": ["维护", "移交", "SLA", "SLO", "后续路线", "变更流程"]
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "name": "运营与合规",
+      "dimensions": [
+        {
+          "id": "operations.monitoring",
+          "name": "监控、告警与运营",
+          "critical": true,
+          "need": "定义监控、日志、告警与运营支持。",
+          "acceptance": "关键指标、日志/追踪、告警阈值与响应和客服流程明确。",
+          "signals": ["监控", "日志", "告警", "运营", "客服", "指标"]
+        },
+        {
+          "id": "operations.compliance_privacy",
+          "name": "合规、隐私与安全治理",
+          "critical": true,
+          "need": "处理隐私、数据保护、合规与审计要求。",
+          "acceptance": "数据分类与保留、用户授权、隐私政策、审计与合规证据明确。",
+          "signals": ["合规", "隐私", "GDPR", "数据保护", "审计", "许可证"]
+        },
+        {
+          "id": "operations.analytics_improvement",
+          "name": "数据分析与持续改进",
+          "critical": false,
+          "need": "定义分析指标、实验与反馈闭环。",
+          "acceptance": "产品指标、埋点、实验与反馈处理节奏明确。",
+          "signals": ["分析", "埋点", "实验", "反馈", "持续改进"]
+        }
+      ]
+    }
+  ]
+}

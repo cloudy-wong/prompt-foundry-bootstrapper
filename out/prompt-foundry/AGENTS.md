@@ -29,3 +29,15 @@
 - **BUILD/FOUNDRY/META**：`STATE.json` 的 `status` 与 `stage` 均为 `done`，最后一次 gate 通过，且 `python checks/foundry_run.py verify --slug <slug>` 可独立复核；`BRIEF.md` 的验收项已在 `EVAL.md` 逐项给出证据，结构检查与独立验证已运行；关键缺陷为零或已显著说明。非 LITE 交付包还必须包含 `STATE.md`（由控制器生成）；META 还必须有一条声明了可运行代码 `script`（如 `.py`/`.sh`/`.mjs`，非文档）的 `task_checks` 并已实际运行。
 - **ORCH 额外**：`orchestration/plan.json` 所有会话 done 且 verify 会话独立完成，`python checks/orchestrate.py check <run_dir> --complete` 退出 0；`manifest.json` 写 `execution_mode: "ORCH"` 与 `orchestration` 路径；`run_checks.py` 会复验。结构校验不证明会话隔离/真实性，需外部日志或人工复核。
 - **所有路由**：已告诉用户交付物位置、实际运行结果、限制与下一步；非 LITE 的交付说明附上 `stage/status` 与最后一次 gate 退出码；工作区根存在 `memory/` 时完成记忆步骤。
+
+<!-- RW-PF-HOOK:BEGIN -->
+## RW 强制规则（不可跳过）
+
+本 PF 已接入 Requirements Workshop（`requirements-workshop/`）。任何项目开发类请求必须遵守：
+1. **输出位置**：在写契约之前读取并执行 `modules/05-requirements-workshop.md`；RW 生成内容（预检、审计、`requirements-pack.json`、`RW_REPORT.md`、`CONFIRMATION*.md/json`）必须写入 `requirements-workshop/output/rw-<slug>/`，每次运行一个独立目录；不得写入 PF run 的 `requirements/` 作为输出。
+2. **读取路径**：PF 只从 `requirements-workshop/output/rw-<slug>/requirements-pack.json` 读取需求，并核对同目录的 `RW_REPORT.md`、阶段确认记录 `CONFIRMATION-01/02/03-*`、`CONFIRMATION.md`、`CONFIRMATION.json`；原始请求只作为输入副本留在 `foundry-run/<slug>/requirements/request.md`。
+3. **执行阶段确认**：完整审计时，必须在 baseline、audit、closure 每个阶段 gate 前完整展示本阶段全部关键点并取得用户确认；记录 `--stage <stage> --all-key-points`，不得只给摘要或用最终确认替代。
+4. **最终交付确认**：进入合同/生产前，必须完整展示最终确认稿全部关键点并取得用户明确确认；`confirm --all-key-points` 与 `check` 必须通过，且三个阶段确认均有效。不得跳过确认或伪造确认。
+5. **确认失效**：需求内容变化、用户提出修改或驳回后，必须修订、重新 gate，重新确认受影响阶段及后续阶段，最后重新最终确认。
+纯回答或非项目任务可以跳过 RW，但要在 BRIEF 说明理由并保留跳过的证据。
+<!-- RW-PF-HOOK:END -->

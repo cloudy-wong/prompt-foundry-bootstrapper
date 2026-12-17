@@ -32,3 +32,12 @@
 - 预检结论与假设已记录（BRIEF 或 LITE 回答）；
 - 非 LITE 的 `STATE.json` 已由 `init` 建立且 stage 为 `contract`（intent 已完成）；LITE 有等价记录；
 - 没有在入口层堆具体交付内容。
+
+<!-- RW-PF-HOOK:BEGIN -->
+## RW 前置需求审计（必须）
+
+若本次请求是项目开发类：
+1. 在写 BRIEF 之前加载并执行 `modules/05-requirements-workshop.md`。
+2. 把用户原始请求保存到 `foundry-run/<slug>/requirements/request.md`（输入副本）；运行 RW 预检与必要审计，生成产物必须写到 `requirements-workshop/output/rw-<slug>/`，不得写到 PF run 的 `requirements/` 作为输出。
+3. 没有 RW 的 PASS（或明确的 SKIPPED）结论、`requirements-pack.json` 证据、完整审计各阶段确认记录（跳过型为最终跳过确认）和最终用户确认记录（`CONFIRMATION.json` 为 confirmed）时，不得进入 contract 之后的阶段。
+<!-- RW-PF-HOOK:END -->

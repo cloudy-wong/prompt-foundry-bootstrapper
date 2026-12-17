@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "domain": "game",
+  "rows": [
+    {
+      "dimension_id": "design.vision",
+      "status": "partial",
+      "severity": "high",
+      "evidence": "引用原请求原话；找不到就写“原请求未提及”。",
+      "gap": "写清缺少的决定、边界或验收标准。"
+    },
+    {
+      "dimension_id": "qa.test_strategy_cases",
+      "status": "missing",
+      "severity": "critical",
+      "evidence": "原请求未提及测试策略与用例。",
+      "gap": "未定义测试层次、关键用例、数据与验收门槛。"
+    },
+    {
+      "dimension_id": "ops.monetization",
+      "status": "covered",
+      "severity": "none",
+      "evidence": "必须引用原请求中明确决定商业化的原话。",
+      "gap": ""
+    }
+  ]
+}

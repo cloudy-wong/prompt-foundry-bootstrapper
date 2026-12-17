@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "assumptions": [
+    {
+      "id": "ASM-001",
+      "text": "首个可玩版本按单平台 PC 做范围控制，其他平台在后续里程碑评估。",
+      "basis": "用户未指定发售平台；按最保守交付路径假设。",
+      "impact": "影响排期、平台适配和测试矩阵；需要平台负责人在开发前确认。",
+      "dimension_ids": ["design.production_plan", "tech.tools_performance"]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q-001",
+      "text": "首发是否必须同时支持移动端或主机？",
+      "default": "首发仅 PC；移动端/主机在核心循环验证后单独立项。",
+      "needs_confirmation": true,
+      "dimension_ids": ["design.production_plan", "qa.performance_compatibility"]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "tool": "requirements-workshop",
+  "installer": "install_pf_hook.py",
+  "hook_blocks": [
+    "<!-- RW-PF-HOOK:BEGIN -->",
+    "<!-- RW-PF-HOOK:END -->"
+  ],
+  "output_root": "requirements-workshop/output",
+  "requires_user_confirmation": true
+}
