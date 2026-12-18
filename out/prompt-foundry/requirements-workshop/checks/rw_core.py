@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,6 +19,8 @@ PRIORITIES = ("must", "should", "could")
 RESOLUTIONS = ("supplemented", "clarified", "original")
 CALIBRATION_DECISIONS = ("keep", "add", "remove", "note")
 EXCLUSION_BASES = ("user", "assumption")
+SEPARATOR_RE = re.compile(r"[\s\u3000\-_/\\.,，。、:：;；!！?？()（）\[\]【】{}]+")
+_DOMAIN_INDEX_CACHE: dict[int, tuple[object, dict]] = {}
 
 HINT_RULES = (
     ("steam", re.compile(r"steam|蒸汽平台", re.IGNORECASE), "Steam 发行：补充平台商店、成就、云存档与 Steamworks 交付"),
@@ -112,6 +115,26 @@ def _domain_errors(data) -> list[str]:
     return errors
 
 
+def normalize_signal_text(value) -> str:
+    """Normalize text for deterministic signal matching (NFKC, casefold, no separators)."""
+    text = unicodedata.normalize("NFKC", str(value)).casefold()
+    return SEPARATOR_RE.sub("", text)
+
+
+def _domain_signal_index(domain_data: dict) -> dict:
+    """Precompute normalized top-level and per-dimension signals for one domain."""
+    cached = _DOMAIN_INDEX_CACHE.get(id(domain_data))
+    if cached is not None and cached[0] is domain_data:
+        return cached[1]
+    dims = flat_dims(domain_data)
+    index = {
+        "signals": [normalize_signal_text(item) for item in domain_data.get("signals", [])],
+        "dims": {dim["id"]: [normalize_signal_text(item) for item in dim.get("signals", [])] for dim in dims},
+    }
+    _DOMAIN_INDEX_CACHE[id(domain_data)] = (domain_data, index)
+    return index
+
+
 def load_domains(baselines_dir: Path) -> dict:
     domains: dict[str, dict] = {}
     baselines_dir = Path(baselines_dir)
@@ -144,10 +167,11 @@ def flat_dims(domain_data: dict) -> list[dict]:
 
 
 def detect_domain(text: str, domains: dict) -> tuple[str, dict]:
-    haystack = (text or "").casefold()
+    haystack = normalize_signal_text(text or "")
     scores: dict[str, int] = {}
     for domain, data in domains.items():
-        scores[domain] = sum(1 for signal in data.get("signals", []) if str(signal).casefold() in haystack)
+        signals = _domain_signal_index(data)["signals"]
+        scores[domain] = sum(1 for signal in signals if signal and signal in haystack)
     best = max(scores.values()) if scores else 0
     if best <= 0:
         return "general", scores
@@ -179,11 +203,17 @@ def precheck_text(text: str, domains: dict, domain: str | None = None) -> dict:
         raise ValueError(f"unknown domain: {resolved}")
     data = domains[resolved]
     dims = flat_dims(data)
-    haystack = (text or "").casefold()
+    index = _domain_signal_index(data)
+    haystack = normalize_signal_text(text or "")
     covered: list[dict] = []
     missing: list[dict] = []
     for dim in dims:
-        hits = [signal for signal in dim["signals"] if str(signal).casefold() in haystack]
+        normalized_signals = index["dims"].get(dim["id"], [])
+        hits = [
+            signal
+            for signal, normalized in zip(dim["signals"], normalized_signals)
+            if normalized and normalized in haystack
+        ]
         if hits:
             covered.append(
                 {
@@ -843,9 +873,8 @@ def render_full(run_dir: Path, state: dict, precheck: dict, baseline: dict, dims
     return errors, unresolved
 
 
-def render_skip(run_dir: Path, state: dict, precheck: dict) -> None:
-    run_dir = Path(run_dir)
-    pack = {
+def build_skip_pack(state: dict, precheck: dict) -> dict:
+    return {
         "schema_version": SCHEMA_VERSION,
         "tool": "requirements-workshop",
         "generated_at": now_iso(),
@@ -866,6 +895,11 @@ def render_skip(run_dir: Path, state: dict, precheck: dict) -> None:
         },
         "next": "PF 可继续；如果用户仍要完整审计，可用 --force 重新 init。",
     }
+
+
+def render_skip(run_dir: Path, state: dict, precheck: dict) -> None:
+    run_dir = Path(run_dir)
+    pack = build_skip_pack(state, precheck)
     report = "\n".join(
         [
             "# RW 审计报告（跳过）",
@@ -903,6 +937,18 @@ def verify_audit_artifacts(run_dir: Path, state: dict, domains: dict) -> list[st
     if pack.get("status") == "skipped":
         if pack.get("gate", {}).get("decision") != "SKIPPED":
             errors.append("跳过型 pack 的 gate.decision 应为 SKIPPED")
+        if pack.get("run", {}).get("slug") != state.get("slug"):
+            errors.append("pack 与运行 slug 不一致")
+        if state.get("forced") is True:
+            errors.append("强制完整审计的运行不能以跳过型 pack 通过")
+        if precheck.get("decision") == "RW_REQUIRED":
+            errors.append("预检要求 RW 审计（RW_REQUIRED）时不能使用跳过型 pack")
+        expected = build_skip_pack(state, precheck)
+        expected.pop("generated_at", None)
+        actual = json.loads(json.dumps(pack))
+        actual.pop("generated_at", None)
+        if actual != expected:
+            errors.append("跳过型 requirements-pack.json 与 STATE/PRECHECK 不一致")
         return errors
     if state.get("domain") not in domains:
         return [f"未知领域：{state.get('domain')}"]

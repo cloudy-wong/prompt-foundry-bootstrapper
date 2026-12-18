@@ -12,6 +12,25 @@
 - 至少包含一个可运行机制（入口/控制器或确定性检查/测试），并实际运行一次（含有效与无效夹具，或等价的行为证明）；把命令、退出码与证据写入 `EVAL.md` 与 `manifest.json` 的 `task_checks`。META 交付的 `task_checks` 至少一条必须声明存在且非空的 `script`。
 - 只有说明文档、目录树或模块清单、没有可运行机制和运行证据 → 未完成，交 `modules/50-repair.md` 修补。
 
+## 继承子系统分会话（会话网格）
+
+成品系统若包含子系统、按模块/内容拆分的阶段，或需要控制长任务的上下文，必须继承 Prompt Foundry 的会话网格，而不是另写一套会话管理或把全部工作塞进一个会话：
+
+- 复制 `mesh/PROTOCOL.md` 到成品 `mesh/PROTOCOL.md`，复制 `checks/orchestrate.py`、`checks/dsh_session.py`、`config/dsh/` 覆盖层、`skills/session-mesh/SKILL.md`、`templates/SESSION_PLAN.json`、`SESSION.md`、`SESSION_RESULT.json`、`SYSTEM_REGISTRY.json`、`SKILL.md`（可用 `python checks/orchestrate.py scaffold <成品根> --name <name> --wire`，不覆盖已有文件）。
+- 在成品根写 `system/registry.json`，登记成品自己的主入口、子系统与固定流程技能；入口/索引要有指向 `mesh/PROTOCOL.md`、`system/registry.json`、`skills/` 的加载说明（scaffold 的标记区块可作起点）。成品的主系统与每个子系统的会话、任务书、结果由成品自己的 `checks/orchestrate.py` 校验。
+- 固定流程（如确认协议、阶段门、报告格式）提取为 `skills/<id>/SKILL.md` 并登记，不在多个任务书里复制正文；确定性判断仍交给脚本。
+- 在 `EVAL.md` 与 `manifest.json.task_checks` 记录并实际运行继承验证：成品根 `python checks/orchestrate.py registry` 退出 0、`selftest` 退出 0、`python checks/dsh_session.py doctor` 与 `selftest` 的结果、正反夹具（缺注册表/技能/verify 依赖必须失败）退出码；仅复制文件而未运行不算通过。若成品要自动启动会话，必须实际跑通一次 auto 顶层会话并保存证据；没有 DSH 环境时显式使用 `launch=manual` 并标明未验证/未计量。
+- 不要求每个小提示词都引入多会话：单会话、无子系统的小型系统可只用主注册表（不登记子系统）；但一旦有子系统或长多阶段链，必须按上述继承，不能让主会话内联执行子系统。
+
+## 判据驱动的递归优化（可选）
+
+如果目标提示词适合按交付物判据逐轮优化，可用已登记的 `recursive-evolver` 子系统（RMP-RE 机制；见 `modules/16-evolution.md`）：
+
+- 先写交付物契约并派生/冻结判据，再建立 P0；迭代中每次只改一个槽位，由 `recursive-evolver/checks/evolve_run.py` 做 C0/C1、不变式、成本与哈希链校验。
+- 主会话通过 MESH 把子系统作为独立顶层会话执行；判据冻结与 P0 确认必须由子系统会话取得用户确认，主会话不代签。
+- 交付包在 `manifest.json` 声明 `"evolution": "evolution"`；`checks/run_checks.py` 会执行子系统 `verify`。归档至少包含 `prompt.json`、`history.md`、`REPORT.md`、`criteria.json`、`criteria.lock.json` 与账本。
+- 不是所有提示词都需要演化：单次小型提示词不强制建立工作区；没有可机械检验的交付物契约时先补契约，不能拿形容词判据进入循环。
+
 ## 硬性结构（继承渐进式设计）
 
 成品必须由以下部分组成，**禁止输出一条完整提示词**或单一 `PROMPT.md`/`SYSTEM.md`：
@@ -28,7 +47,9 @@
 
 ## 必须覆盖的系统行为
 
-路由（LITE/BUILD/FOUNDRY/META）、执行模式（默认 SOLO；任务过大/上下文风险/可并行提速时用 ORCH 外部多会话，支持串联或并行，计划-任务书-结果-独立验证-预算/写范围互斥由脚本检查）、一句话入口、默认不追问（最多 3 个问题阈值）、契约与验收测试、候选与择优、独立验证、局部修补与停机、证据台账、预检护栏、人类确认闸门、断点续跑/状态文件、上下文压缩与阶段复述、单写者/子代理边界（子代理只做独立任务并共享 `BRIEF.md` 关键上下文；ORCH 用顶层会话而非子代理）、错误压缩、有限重试、最小轨迹、显式控制流、工具接口（`--help`/退出码）、失败降级与记忆/元层。按职责分配到模块，不要全堆进入口。
+路由（LITE/BUILD/FOUNDRY/META）、执行模式（默认 SOLO；任务过大/上下文风险/可并行提速时用 ORCH 外部多会话，支持串联或并行，计划-任务书-结果-独立验证-预算/写范围互斥由脚本检查；子系统/长多阶段链用 MESH 主系统与子系统分会话）、一句话入口、默认不追问（最多 3 个问题阈值）、契约与验收测试、候选与择优、独立验证、局部修补与停机、证据台账、预检护栏、人类确认闸门、断点续跑/状态文件、上下文压缩与阶段复述、单写者/子代理边界（子代理只做独立任务并共享 `BRIEF.md` 关键上下文；ORCH/MESH 用顶层会话而非子代理）、错误压缩、有限重试、最小轨迹、显式控制流、工具接口（`--help`/退出码）、失败降级与记忆/元层。按职责分配到模块，不要全堆进入口。
+
+子系统分会话必须覆盖：主系统与每个子系统/模块/内容会话分离、可动态加会话、固定流程技能化、注册表/技能/会话计划与结果由脚本校验，并能按需继承给下游产物；与 ORCH 的分工写清，不能混用两套计划或用子代理代替外部会话。
 
 ## 验证
 

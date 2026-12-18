@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "mode": "MESH",
+  "launch": "auto",
+  "slug": "{{slug}}",
+  "main": {
+    "id": "main",
+    "entry": "AGENTS.md",
+    "index": "INDEX.md"
+  },
+  "reason": "{{为什么用 MESH：需要已登记的子系统、按模块/内容分会话，或要控制主会话上下文}}",
+  "budget": {
+    "max_sessions": 6,
+    "max_total_tokens": 300000,
+    "max_total_seconds": 3600
+  },
+  "sessions": [
+    {
+      "id": "s1",
+      "kind": "subsystem",
+      "system": "{{registry subsystems[].id}}",
+      "entry": "{{registry subsystems[].entry；必须与注册表一致}}",
+      "title": "{{在独立顶层会话运行子系统并交接产物}}",
+      "depends_on": [],
+      "brief": "orchestration/sessions/s1.md",
+      "path_base": "root",
+      "inputs": ["{{交给子系统的输入文件}}"],
+      "outputs": ["{{子系统交回的文件；相对系统根}}"],
+      "write_scope": ["{{子系统写范围目录；相对系统根}}"],
+      "skills": ["skills/session-mesh/SKILL.md"],
+      "acceptance": ["T1"],
+      "budget": {
+        "max_attempts": 2,
+        "max_tokens": 90000,
+        "max_tool_calls": 40,
+        "max_seconds": 1200
+      }
+    },
+    {
+      "id": "m2",
+      "kind": "module",
+      "system": "main",
+      "entry": "{{要加载的模块或入口文件；相对系统根}}",
+      "title": "{{按模块/阶段拆分的会话}}",
+      "depends_on": ["s1"],
+      "brief": "orchestration/sessions/m2.md",
+      "inputs": ["BRIEF.md", "{{上游交接文件}}"],
+      "outputs": ["deliverables/report.md"],
+      "write_scope": ["deliverables/"],
+      "skills": ["skills/session-mesh/SKILL.md"],
+      "acceptance": ["T2"],
+      "budget": {
+        "max_attempts": 2,
+        "max_tokens": 80000,
+        "max_tool_calls": 30,
+        "max_seconds": 900
+      }
+    },
+    {
+      "id": "v1",
+      "kind": "verify",
+      "title": "{{独立验证会话；可选，但支持独立验证时优先新会话}}",
+      "depends_on": ["m2"],
+      "brief": "orchestration/sessions/v1.md",
+      "inputs": ["BRIEF.md", "deliverables/report.md"],
+      "outputs": ["verification/v1/report.md"],
+      "write_scope": ["verification/v1/"],
+      "acceptance": ["T2"],
+      "budget": {
+        "max_attempts": 2,
+        "max_tokens": 60000,
+        "max_tool_calls": 25,
+        "max_seconds": 900
+      }
+    }
+  ]
+}

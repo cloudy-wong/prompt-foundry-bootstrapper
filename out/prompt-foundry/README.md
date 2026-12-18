@@ -19,6 +19,7 @@ Harness 会先读 `AGENTS.md` 与 `INDEX.md`；`BUILD/FOUNDRY/META` 还会运行
 - **薄入口**：`AGENTS.md` 只写身份、启动方式、硬边界与完成条件。
 - **按需加载**：`INDEX.md` 给出路由（LITE / BUILD / FOUNDRY / META）与每个模块、playbook 的触发条件。
 - **执行模式**：路由之外可选 `SOLO`（默认，当前会话）或 `ORCH`（外部多会话）。任务规模过大、上下文将满或可并行提速时，ORCH 用新的顶层会话串联/并行执行，计划、任务书、结果与独立验证由 `checks/orchestrate.py` 管理；不是把工作塞回当前会话或用子代理冒充外部会话。
+- **子系统分会话（MESH）**：主系统与每个已登记子系统、按模块/内容拆出的会话各自使用新的顶层会话；`system/registry.json` 是唯一清单，固定流程放在 `skills/`，主会话只读交接产物。会话计划可以用 `sync` 动态增加，由同一个 `checks/orchestrate.py` 校验。项目开发类请求的 Requirements Workshop（RW）就是这样接入的，主会话不内联执行 RW。
 - **契约与验收先行**：文件类任务先写 `foundry-run/<slug>/BRIEF.md` 与验收测试 T1…，再产出。
 - **候选与独立验证**：复杂任务保留多条真实不同的候选，按验收项/Pareto 择优，再由独立视角证伪。
 - **局部修补与停机**：失败转成短反馈，一次改一处、重跑受影响检查，最多 3 轮；无改善就诚实停机。
@@ -35,11 +36,17 @@ README.md          本文件
 CASES.md           模糊/清晰/对抗等行为用例
 manifest.json      文件清单与检查命令
 LICENSE            MIT 许可证
-modules/           9 个阶段模块（含 15-orchestrate.md 外部编排）
+modules/           12 个阶段模块（含 12-subsystems.md 子系统会话、15-orchestrate.md 外部编排、16-evolution.md 递归演化）
 playbooks/         document / code / analysis / prompt-system 四类交付
 references/        22 篇论文的方法卡与“不照搬”边界
-templates/         BRIEF.md、EVAL.md 运行时模板；ORCH_PLAN.json、SESSION.md、SESSION_RESULT.json 编排模板
-checks/            foundry_run.py 运行控制器、orchestrate.py 外部编排控制器、run_checks.py 结构检查器
+templates/         BRIEF.md、EVAL.md 运行时模板；ORCH_PLAN.json、SESSION_PLAN.json、SESSION.md、SESSION_RESULT.json、SYSTEM_REGISTRY.json、SKILL.md 编排模板
+checks/            foundry_run.py 运行控制器、orchestrate.py（ORCH/MESH）编排控制器、dsh_session.py（真实 DSH 顶层会话启动/校验）、run_checks.py 结构检查器
+config/dsh/        worker.overlay.yml（worker 关闭主 AGENTS 指令/嵌套 agent 工具）与 opencode-go 凭据预设覆盖层
+system/            registry.json：主系统、子系统（RW、recursive-evolver）与技能清单
+mesh/              PROTOCOL.md：可继承的子系统分会话协议
+skills/            session-mesh/SKILL.md（会话网格）、recursive-evolution/SKILL.md（递归演化）
+requirements-workshop/  RW 子系统（独立顶层会话执行；输出在 requirements-workshop/output/）
+recursive-evolver/  RMP-RE 递归演化子系统（独立顶层会话执行；工作区在 foundry-run/<slug>/evolution/）
 ```
 
 ## 运行控制器
@@ -73,12 +80,12 @@ python checks/foundry_run.py init --slug <slug> --route BUILD --goal "<一句话
 # 2) 写 BRIEF.md、orchestration/plan.json 与会话任务书后初始化编排状态
 python checks/orchestrate.py init foundry-run/<slug>
 
-# 3) 取 ready 会话与启动语（写到 orchestration/launch/<id>.md）
-python checks/orchestrate.py next foundry-run/<slug>
-
-# 4) 每个会话结束后登记（失败用 failed/blocked；重试会生成新会话）
-python checks/orchestrate.py record foundry-run/<slug> \
-  --session w1 --status done --result orchestration/results/w1.json
+# 3) 自动：用 DSH 新建顶层会话执行 ready 会话并记录证据（launch=auto 默认）
+python checks/orchestrate.py run foundry-run/<slug>
+#    或手动降级（plan 显式写 "launch": "manual"）：next 生成启动语，用户新开顶层会话
+# python checks/orchestrate.py next foundry-run/<slug>
+# python checks/orchestrate.py record foundry-run/<slug> --session w1 --status done \
+#   --result orchestration/results/w1.json --launch-evidence orchestration/runs/w1.json
 
 # 5) 全部完成后的独立复核
 python checks/orchestrate.py check foundry-run/<slug> --complete
@@ -88,11 +95,73 @@ python checks/orchestrate.py check foundry-run/<slug> --complete
 
 - 计划在 `orchestration/plan.json`（拓扑、依赖、写范围、预算、每会话 `max_attempts`），会话任务书在 `orchestration/sessions/<id>.md`（目标/输入/输出/验收/写范围/预算/上下文/停机），结果在 `orchestration/results/<id>.json`。
 - 支持 `serial`（依赖串联）、`parallel`（无依赖且写范围互斥，可同时启动）、`hybrid`；计划必须至少 2 个 `kind=work` 会话与 1 个依赖全部工作会话的独立 `verify` 会话。并行写范围重叠、循环依赖、缺 verify 会话、未完成会话都会被 `orchestrate.py check` / `run_checks.py` 拒绝。
-- 启动方式：若 Harness 有新建顶层会话的接口/CLI，按 `next` 输出的 ready 集合自动启动；否则把 `launch/<id>.md` 的启动语交用户在新顶层会话执行（手动模式）。无论哪种，都不要在会话内用子代理代替外部会话；worker 内不再嵌套编排。
+- 启动方式：默认 `launch=auto`，`run` 通过 `checks/dsh_session.py` 调用 `dsh --profile headless --json`（不传 `--session-id`）新建真实顶层会话，捕获 `sessionId`、token/工具计数与最终事件；它可按依赖并行启动 ready 会话，失败自动重试到 `max_attempts`，并自动 `record`。没有 DSH CLI/凭据时显式改用 `launch=manual`，把 `launch/<id>.md` 交用户新开顶层会话；手动模式明确标 `manual-unverified`。无论哪种，都不用会话内子代理代替外部会话，worker 内不再嵌套编排。
 - 交付包 `manifest.json` 写 `"execution_mode": "ORCH"` 与 `"orchestration": "orchestration/plan.json"`；`run_checks.py` 会调用 `orchestrate.py check --complete` 复验编排完整性并检查 `STATE.md` 记录执行模式。
 - 手动模式无法强制统计 token/工具/时长，必须在 `EVAL.md` 标明“未计量”；自动模式把实际用量/预算结果如实写入。
 
-边界：`orchestrate.py` 校验的是计划、任务书、结果结构与完成条件，不能证明每次会话确实由 Harness 新建为顶层会话、没有嵌套子代理或结果未被伪造；这些需要外部编排器日志、CI 或人工复核。
+**自动启动的验证边界**：`launch=auto` 的完成检查会重新运行 `dsh_session.py verify`，核对 DSH 流中的 session id、持久化会话头的 `delegationDepth=0`/无 `origin:subagent`/无 `parentSession`、工具调用中无 `subagent`/`subagent_fork`/`workflow`/`ralph`/`connector_subagent`、无嵌套 DSH 会话命令，并检查 token/工具预算；worker 覆盖层还禁用了嵌套 agent 工具与工作区 AGENTS 自动指令。它验证的是“会话来源与工具纪律”，不验证模型语义质量，也不保证结果文件内容真实（由独立验证与任务检查承担）。`launch=manual` 没有这些证据，只能报 `manual-unverified`，token/工具/时长未计量，必须在交付记录中写明。
+
+## 子系统分会话（MESH）与技能
+
+MESH 与 ORCH 共用 `checks/orchestrate.py` 和 `orchestration/` 目录，但解决不同问题：ORCH 把一个大任务拆成 `work` 工作包；MESH 规定主系统与每个子系统/模块/内容会话是不同顶层会话，适合会不断接入子系统的系统（如 Prompt Foundry 接入 RW）。字段、路径基准（`path_base=root`）、写范围互斥、会话任务书与结果格式见 `mesh/PROTOCOL.md` 与 `modules/12-subsystems.md`。
+
+```bash
+python checks/orchestrate.py registry                      # 校验 system/registry.json 与技能
+python checks/foundry_run.py init --slug <slug> --route BUILD --goal "..." \
+  --execution-mode MESH --execution-reason "RW 必须在独立的顶层会话运行"
+# 写 orchestration/plan.json（mode=MESH）与任务书，mode=subsystem 的会话引用 system/entry/skills
+python checks/orchestrate.py init foundry-run/<slug>
+python checks/orchestrate.py run foundry-run/<slug>        # auto：DSH 新建顶层会话并记录证据
+# 或 manual：python checks/orchestrate.py next foundry-run/<slug>
+python checks/orchestrate.py sync foundry-run/<slug>       # 追加新会话后同步，不删历史
+python checks/orchestrate.py check foundry-run/<slug> --complete
+```
+
+- 主系统与每个子系统是不同会话：`kind=subsystem` 的会话必须引用 `system/registry.json` 中已登记的子系统入口；主会话只读 `results/*.json` 与交接产物，不加载子系统的阶段模块。
+- 固定流程提取为技能：`skills/<id>/SKILL.md`（含 `name`、`description` frontmatter），登记在 `registry.skills`，任务书只写路径；确定性检查仍由脚本承担。
+- 动态增加会话：把会话追加到 `plan.json`、写任务书、运行 `sync`，再 `next`；不允许删除已有会话。
+- `plan.json` 的 `launch` 默认 `auto`；子系统会话同样由 `run` 在独立 DSH 顶层会话中执行，`checks/orchestrate.py check --complete` 会复验顶层会话证据。DSH 环境诊断：`python checks/dsh_session.py doctor`。
+- 项目请求中的 RW：主系统保存原始请求副本并启动 RW 子系统会话；RW 会话按自己的入口/索引完成审计与用户确认，输出在 `requirements-workshop/output/rw-<slug>/`；主会话核对 `requirements-pack.json`、确认记录与 `rw_confirm.py check`/`rw_run.py verify` 后才进入正式契约。详见 `modules/05-requirements-workshop.md`。
+
+### 产物继承同一编排
+
+包含子系统、按模块/内容拆分的阶段或长多阶段链的 META 产物，必须继承同一套会话网格：`mesh/PROTOCOL.md`、`checks/orchestrate.py`、`checks/dsh_session.py`、`config/dsh/` 覆盖层、`system/registry.json`、`skills/session-mesh/SKILL.md` 与会话模板。用下面的命令把骨架复制到产物根并接线（不覆盖已有不同文件，除非显式 `--force`）：
+
+```bash
+python checks/orchestrate.py scaffold <产物根> --name <系统名> --wire
+```
+
+继承是否有效以实际运行为准：在产物根运行 `python checks/orchestrate.py registry`、`selftest`、`python checks/dsh_session.py doctor`/`selftest` 与正反夹具（缺注册表、缺技能、verify 依赖不完整必须失败）；命令与退出码写入产物 `EVAL.md` 和 `manifest.json.task_checks`。同步保证：产物拿到的是同一协议与控制器，而不是仿写的目录结构；`scaffold` 生成的注册表只声明主系统，产物自己的子系统需按 `playbooks/prompt-system.md` 登记。单会话、无子系统的小型提示词系统可以不登记子系统，但一旦有子系统或长多阶段链就必须继承。
+
+## 递归演化子系统（RMP-RE）
+
+`recursive-evolver/` 把 RMP-RE v2 的机制做成 PF 的一个可登记子系统：先写**交付物契约**并由程序派生/冻结判据，再建立 P0、逐轮只改一个槽位，用机械门、不变式回归、内容哈希评分、成本守卫与哈希链账本约束迭代。主会话在 `modules/16-evolution.md` 触发它，通过 MESH 让子系统在独立顶层会话运行（`system=recursive-evolver`、`entry=recursive-evolver/AGENTS.md`、`path_base=run`、写范围 `evolution/`）。
+
+```bash
+python recursive-evolver/checks/evolve_run.py --help
+python recursive-evolver/checks/evolve_run.py selftest
+python recursive-evolver/checks/evolve_run.py init --slug <slug>
+python recursive-evolver/checks/evolve_run.py spec import --file spec.json
+python recursive-evolver/checks/evolve_run.py spec audit
+python recursive-evolver/checks/evolve_run.py spec derive
+python recursive-evolver/checks/evolve_run.py spec freeze --confirm --evidence "<用户确认>"
+python recursive-evolver/checks/evolve_run.py baseline --file p0.json
+python recursive-evolver/checks/evolve_run.py p0-ack --evidence "<用户确认>"
+python recursive-evolver/checks/evolve_run.py record --json '<review record>'
+python recursive-evolver/checks/evolve_run.py score --write
+python recursive-evolver/checks/evolve_run.py apply --slot Task --file new_slot.json
+python recursive-evolver/checks/evolve_run.py verify
+python recursive-evolver/checks/evolve_run.py archive
+```
+
+要点：
+
+- **契约与判据**：`spec derive` 只从契约条款机械派生；`spec freeze` 需要 `--confirm --evidence`，并把契约/判据/槽位表/不变式/配置/成本阈值的哈希锁进 `criteria.lock.json`。锁缺失或任一文件在冻结后被改都会失败（退出码 3），不再 fail-open。
+- **P0 与单槽位**：`baseline` 建立 r000 快照并写 `p0.pending`；`p0-ack` 前 `apply` 与 `score --write` 被拒绝。整篇生成只允许发生在 P0；迭代中 `apply` 只替换一个已声明槽位，写盘前过 C0/C1、不变式回归与候选成本守卫，被拒绝时不写任何状态。
+- **评分与停机**：`record` 按冻结判据写 C2/C3 评审，`score` 用内容哈希把未变槽位的评审带过来；`improved`（ΔE 超过 `tie_epsilon`）、轮数上限、无改动与成本/预算耗尽共同决定停机。`record`/`ledger` 的坏 JSON 行 fail-closed。
+- **成本守卫**：默认阈值 `prompt_chars/prompt_growth/payload_ratio/p2/records_per_round/no_improve_streak` 与可选 token 预算；超限写 `cost.pause` 并以退出码 4 拒绝写盘，`cost ack` 需要用户依据且只放行当前轮，下一轮重新评估。
+- **哈希链与复核**：账本记录 baseline/patch 的 prompt 哈希，`verify` 核对快照链、当前 prompt、索引、评分事件与判据锁，`archive` 生成 `REPORT.md` 与逐轮改稿史。
+- **交接与继承**：主系统在 `manifest.json` 写 `"evolution": "evolution"`；`checks/run_checks.py` 会调用子系统 `verify` 复验，未通过不算完成。`recursive-evolver/` 自身也遵循渐进式加载与“确定性交给脚本”的边界。
 
 ## 验证结果
 
@@ -105,9 +174,17 @@ python checks/foundry_run.py --help
 python checks/foundry_run.py selftest
 python checks/orchestrate.py --help
 python checks/orchestrate.py selftest
+python checks/orchestrate.py registry
+python checks/orchestrate.py scaffold --help
+python checks/dsh_session.py --help
+python checks/dsh_session.py doctor
+python checks/dsh_session.py selftest
 python checks/run_checks.py --help
 python checks/run_checks.py foundry-run/<slug>
 python checks/foundry_run.py verify --slug <slug>
+python recursive-evolver/checks/evolve_run.py --help
+python recursive-evolver/checks/evolve_run.py selftest
+python recursive-evolver/checks/evolve_run.py verify --workspace foundry-run/<slug>/evolution
 ```
 
 `--help` 打印用法并以 0 退出；`selftest` 验证控制器与检查器的负例/变异行为；检查全部通过以 0 退出，失败以非 0 退出并打印失败项。结构检查之外，任务专属测试/复算在 `EVAL.md` 中记录实际命令与退出码，并由 gate 实际执行。
@@ -123,6 +200,8 @@ python checks/run_checks.py foundry-run/<slug> --run-task-checks
 若 `manifest.execution_mode` 为 `ORCH`，检查器还要求 `orchestration/plan.json`、完整会话结果与验证会话，且 `run_checks.py` 会以 `--complete` 调用 `orchestrate.py`；缺这些或并行写范围冲突都会失败。
 
 若交付包由控制器创建（存在 `STATE.json`），它的 `route` 与 `execution_mode` 必须与 `manifest.json` 一致，不能把非 LITE 交付改标成 LITE 或把 ORCH 降级成 SOLO 来通过检查。ORCH 在 produce/verify/package 阶段必须通过 `orchestrate.py check --complete`。
+
+若交付包声明了 `"evolution": "<相对运行目录的演化工作区>"`，`run_checks.py` 还会调用 `recursive-evolver/checks/evolve_run.py verify --workspace <目录>` 并以其退出码为准；演化工作区必须是运行目录内的真实目录。
 
 占位检查约定：忽略围栏代码块与行内代码；明显的说明句（如“例如：TODO 是占位标记”）不判为占位；提到占位词时建议用反引号或放进 `templates/`。`{{...}}` 在 `templates/` 与 `*.template*` 文件中视为合法模板语法。
 

@@ -32,3 +32,6 @@ node_modules/
 Thumbs.db
 .idea/
 .vscode/
+
+# requirements-workshop: runtime work state stays local
+out/prompt-foundry/requirements-workshop/work/

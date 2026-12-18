@@ -1,12 +1,14 @@
 # 15 · 外部编排（ORCH 执行模式）
 
-> Load when: 执行模式判为 `ORCH`，或任务规模/输入量可能撑爆上下文、存在多个可并行工作包、单会话串行执行会明显拖慢效率，或用户明确要求用多个会话/外部编排。
+> Load when: 执行模式判为 `ORCH`，或任务规模/输入量可能撑爆上下文、存在多个可并行工作包、单会话串行执行会明显拖慢效率，或用户明确要求用多个会话/外部编排。子系统/主系统分会话（`MESH`）见 `modules/12-subsystems.md` 与 `mesh/PROTOCOL.md`，两者共用 `checks/orchestrate.py`。
 > Reads: `BRIEF.md`、`STATE.md`、`orchestration/plan.json`（如有）、`templates/ORCH_PLAN.json`、`templates/SESSION.md`、`templates/SESSION_RESULT.json`、`checks/orchestrate.py --help`。
-> Produces: `orchestration/plan.json`、`orchestration/sessions/<id>.md`、`orchestration/state.json`、`orchestration/results/<id>.json`、`orchestration/launch/<id>.md`、会话交接摘要与集成后的交付包。
+> Produces: `orchestration/plan.json`、`orchestration/sessions/<id>.md`、`orchestration/state.json`、`orchestration/results/<id>.json`、`orchestration/runs/<id>.json|jsonl`（auto 启动证据）、`orchestration/launch/<id>.md`、会话交接摘要与集成后的交付包。
 
 ## 为什么与什么时候用
 
 ORCH 是**执行模式**，与路由 `LITE/BUILD/FOUNDRY/META` 正交：路由决定质量标准，执行模式决定由几个会话、怎样执行。默认 `SOLO`（当前会话完成）；ORCH 把工作拆成有界工作包，交给**新的顶层会话**执行，主会话只做编排、集成与验收。
+
+**ORCH 与 MESH 的分工**：ORCH 面向一个任务的 ≥2 个 work 工作包 + 独立 verify（本文件）；MESH 面向“主系统 + 已登记子系统/模块/内容会话”的固定架构（12-subsystems，`orchestration/plan.json` 的 `mode=MESH`）。使用 MESH 时，子系统会话 `kind=subsystem` 必须引用 `system/registry.json` 的 `system`/`entry` 并登记 `skills`；主会话不内联子系统。两者都用 `init/next/record/sync/check`，不能同时混用两套计划；需要子系统参与的任务选 MESH，再在 MESH 计划里加会话。
 
 触发（满足任一，且路由通常为 BUILD/FOUNDRY/META）：
 - 输入、产物或日志预估接近上下文预算的 60% 以上，或需要通读大量互不依赖的材料；
@@ -37,11 +39,13 @@ ORCH 是**执行模式**，与路由 `LITE/BUILD/FOUNDRY/META` 正交：路由�
 
 1. **选择与初始化**：在 `modules/00-intent.md` 判定执行模式。选 ORCH 时运行 `python checks/foundry_run.py init --execution-mode ORCH --slug <slug> --route <ROUTE> --goal "..."`（已初始化则用 `foundry_run.py mode --slug <slug> --execution-mode ORCH --reason "..."`）。`STATE.md` 会记录执行模式；把触发理由写进 `BRIEF.md`。
 2. **计划阶段**：写 `orchestration/plan.json`（按 `templates/ORCH_PLAN.json`：拓扑、理由、总预算、会话、依赖、输入/输出、写范围、验收、每会话预算）与每个会话的任务书 `orchestration/sessions/<id>.md`（按 `templates/SESSION.md` 填实，不得只有一句“去做 X”）。然后运行 `python checks/orchestrate.py init <run_dir>` 校验并生成 `orchestration/state.json`；`foundry_run.py gate` 再次校验计划。缺任务书、循环依赖、重叠写范围、无 verify 会话都会被拒绝。
-3. **生产与交接**：运行 `python checks/orchestrate.py next <run_dir>` 查看当前 ready 会话，并生成 `orchestration/launch/<id>.md` 启动语。按拓扑启动：serial 一次只启动 ready 的第一个；parallel 同时启动同一层且写范围不相交的 ready 会话；hybrid 按依赖层。每个会话结束后运行 `python checks/orchestrate.py record <run_dir> --session <id> --status done --result orchestration/results/<id>.json`（失败用 `--status failed|blocked` 并写原因）。worker 把真实命令/退出码、输出路径、问题与下一步写进结果 JSON；主会话只读结果摘要与必要片段，不把全部原始产出读入上下文。
+3. **生产与交接**：`plan.json` 默认 `"launch": "auto"`。运行 `python checks/orchestrate.py run <run_dir>`：控制器用 `checks/dsh_session.py` 调用 `dsh --profile headless --json`（不传 `--session-id`）为每个 ready 会话新建顶层会话，按拓扑并行启动，校验 session id/顶层会话头、禁用嵌套 agent 工具并执行会话预算，再按 worker 结果自动 `record`。`run` 会写完 `orchestration/runs/<id>.json|jsonl` 并最终调用 `check --complete`。需要手动新开会话时，必须先把 `launch` 显式设为 `manual`，再用 `next` 生成启动语并 `record --launch-evidence`（如手工会话提供了证据）；manual 只能报 `manual-unverified`。worker 把真实命令/退出码、输出路径、问题与下一步写进结果 JSON；主会话只读结果摘要与必要片段，不把全部原始产出读入上下文。
 4. **集成**：按依赖完成所有工作会话后，由主会话或 integrate 会话合并最终交付文件（只合并已验收的产物），并更新 `BRIEF.md`/`EVAL.md` 的证据记录。合并后重新运行受影响的确定性检查，不信任 worker 自报。
-5. **验证**：启动 verify 外部会话（全新上下文、只读最终交付、独立重跑检查），按 `templates/SESSION_RESULT.json` 记录发现。运行 `python checks/orchestrate.py check <run_dir> --complete`，要求所有会话 `done`、结果与输出存在且校验记录为 0、verify 会话完成；随后执行 `foundry_run.py gate` 进入 package/verify。`run_checks.py` 在 `manifest.execution_mode="ORCH"` 时会自动检查完整编排。
+5. **验证**：启动 verify 外部会话（全新上下文、只读最终交付、独立重跑检查），按 `templates/SESSION_RESULT.json` 记录发现。运行 `python checks/orchestrate.py check <run_dir> --complete`，要求所有会话 `done`、结果与输出存在且校验记录为 0、verify 会话完成；auto 模式还会重新验证每个 done 会话的启动证据（顶层 session 头、无嵌套 agent、预算）；随后执行 `foundry_run.py gate` 进入 package/verify。`run_checks.py` 在 `manifest.execution_mode="ORCH"` 时会自动检查完整编排。
+
+动态增加会话：把新会话追加到 `plan.json`、写成任务书、运行 `python checks/orchestrate.py sync <run_dir>`，再 `next`；不允许删除已完成会话。`orchestrate.py registry` 校验 `system/registry.json` 与技能；`orchestrate.py scaffold` 把会话网格复制给另一个产物系统。
 6. **修补与停机**：失败会释放对应会话的重试（`next` 再次给出，每次是**新顶层会话**）；超过每会话 `max_attempts` 标记 `blocked`。达到总预算/会话上限或关键材料缺失时停机，写清已完成/失败/阻塞会话、未验证项与下一步；不通过删改验收项让检查通过。
-7. **打包**：交付包 `manifest.json` 写 `"execution_mode": "ORCH"` 与 `"orchestration": "orchestration/plan.json"`，文件清单包含 plan、会话任务书、结果与集成产物；`EVAL.md` 记录每个会话的 id/类型/串并联关系、启动方式（自动/手动）、实际检查命令与退出码、模型/手动计量限制。`STATE.md` 由 `foundry_run.py` 维护；不要手改覆盖。
+7. **打包**：交付包 `manifest.json` 写 `"execution_mode": "ORCH"` 与 `"orchestration": "orchestration/plan.json"`，文件清单包含 plan、会话任务书、结果、`orchestration/runs/` 启动证据与集成产物；`EVAL.md` 记录每个会话的 id/类型/串并联关系、启动方式（DSH auto 或 manual 未验证）、真实 session id、实际检查命令与退出码、token/工具计量；manual 必须写明未计量。`STATE.md` 由 `foundry_run.py` 维护；不要手改覆盖。
 
 ## 目录与字段
 
@@ -65,4 +69,4 @@ foundry-run/<slug>/
 - 不用会话内子代理替代外部会话，也不让 worker 继续开外部会话（层级与预算失控）。
 - 不把手动模式的未计量写成 0 token 或“已通过预算守卫”；记录限制。
 - 不把编排计划/状态写成文档摆设：必须以 `orchestrate.py` 校验、以真实会话结果和 gate 退出码为证据。
-- `orchestrate.py` 能校验计划、任务书、结果结构与完成条件，但不能证明每个会话确实由 Harness 新建为顶层会话、没有嵌套子代理或结果未被伪造；这需要外部编排器日志、CI 或人工复核。不要把结构校验当作隔离证明。
+- `orchestrate.py run` 以 `checks/dsh_session.py` 新建 DSH 顶层会话并留下可复验证据：真实 session id、持久化会话头 `delegationDepth=0`（非子代理）、无嵌套 agent 工具/DSH 会话命令与预算；`check --complete` 重新验证这些证据。它仍不证明模型语义质量或结果内容真实（由独立验证/任务检查承担）。`launch=manual` 没有这些证据，必须标 `manual-unverified`；不要把结构校验当作隔离证明。

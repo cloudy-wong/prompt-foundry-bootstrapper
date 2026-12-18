@@ -20,30 +20,22 @@ END = "<!-- RW-PF-HOOK:END -->"
 MODULE_MARKER = "<!-- RW-PF-MODULE:05 -->"
 
 AGENTS_BLOCK = f"""{BEGIN}
-## RW 强制规则（不可跳过）
-
-本 PF 已接入 Requirements Workshop（`requirements-workshop/`）。任何项目开发类请求必须遵守：
-1. **输出位置**：在写契约之前读取并执行 `modules/05-requirements-workshop.md`；RW 生成内容（预检、审计、`requirements-pack.json`、`RW_REPORT.md`、`CONFIRMATION*.md/json`）必须写入 `requirements-workshop/output/rw-<slug>/`，每次运行一个独立目录；不得写入 PF run 的 `requirements/` 作为输出。
-2. **读取路径**：PF 只从 `requirements-workshop/output/rw-<slug>/requirements-pack.json` 读取需求，并核对同目录的 `RW_REPORT.md`、阶段确认记录 `CONFIRMATION-01/02/03-*`、`CONFIRMATION.md`、`CONFIRMATION.json`；原始请求只作为输入副本留在 `foundry-run/<slug>/requirements/request.md`。
-3. **执行阶段确认**：完整审计时，必须在 baseline、audit、closure 每个阶段 gate 前完整展示本阶段全部关键点并取得用户确认；记录 `--stage <stage> --all-key-points`，不得只给摘要或用最终确认替代。
-4. **最终交付确认**：进入合同/生产前，必须完整展示最终确认稿全部关键点并取得用户明确确认；`confirm --all-key-points` 与 `check` 必须通过，且三个阶段确认均有效。不得跳过确认或伪造确认。
-5. **确认失效**：需求内容变化、用户提出修改或驳回后，必须修订、重新 gate，重新确认受影响阶段及后续阶段，最后重新最终确认。
-纯回答或非项目任务可以跳过 RW，但要在 BRIEF 说明理由并保留跳过的证据。
+## RW 子系统
+项目开发类请求走独立 RW 子系统会话：见 `modules/05-requirements-workshop.md`、`modules/12-subsystems.md` 与 `system/registry.json`；主会话只读交接产物，不内联执行。
 {END}"""
 
 INDEX_BLOCK = f"""{BEGIN}
-## 需求系统接入
-- 项目开发类请求在写契约前必须先执行 `modules/05-requirements-workshop.md`；系统本体在 `requirements-workshop/`，需求输出集中在 `requirements-workshop/output/`。
-- PF 只从 `requirements-workshop/output/rw-<slug>/requirements-pack.json` 读取 RW 生成的需求，并核对同目录的阶段确认记录（`CONFIRMATION-01/02/03-*`）与 `CONFIRMATION.json`；未获用户对当前阶段/全部关键点的确认不得进入后续阶段或生产。
+## RW 子系统
+项目开发类请求先建立独立 RW 子系统会话（`modules/05-requirements-workshop.md`、`modules/12-subsystems.md`）；主会话只读 `requirements-workshop/output/rw-<slug>/` 的交接与确认，不内联、不代签。
 {END}"""
 
 INTENT_BLOCK = f"""{BEGIN}
 ## RW 前置需求审计（必须）
 
 若本次请求是项目开发类：
-1. 在写 BRIEF 之前加载并执行 `modules/05-requirements-workshop.md`。
-2. 把用户原始请求保存到 `foundry-run/<slug>/requirements/request.md`（输入副本）；运行 RW 预检与必要审计，生成产物必须写到 `requirements-workshop/output/rw-<slug>/`，不得写到 PF run 的 `requirements/` 作为输出。
-3. 没有 RW 的 PASS（或明确的 SKIPPED）结论、`requirements-pack.json` 证据、完整审计各阶段确认记录（跳过型为最终跳过确认）和最终用户确认记录（`CONFIRMATION.json` 为 confirmed）时，不得进入 contract 之后的阶段。
+1. 采用 `MESH`，读 `modules/05-requirements-workshop.md` 与 `modules/12-subsystems.md`；把原始请求存到 `foundry-run/<slug>/requirements/request.md`（输入副本）。
+2. 建立独立 RW 子系统会话（`system=requirements-workshop`、`entry=requirements-workshop/AGENTS.md`），由它按 RW 自己的入口完成预检/审计/确认/gate/verify，输出到 `requirements-workshop/output/rw-<slug>/`；主会话不内联执行 RW。
+3. 主会话只读交接产物（`requirements-pack.json`、`RW_REPORT.md`、阶段/最终确认记录）；没有 PASS/SKIPPED、有效 pack 与 `CONFIRMATION.json` 确认时，不得进入 contract 之后的阶段，也不代签。
 {END}"""
 
 OUTPUT_README = """# Requirements Workshop 输出
@@ -109,6 +101,7 @@ def plan_actions(pf: Path, rw_root: Path, force: bool = False) -> tuple[list[str
         f"在 {pf / 'AGENTS.md'} 追加/替换 RW 标记区块",
         f"在 {pf / 'INDEX.md'} 追加/替换 RW 标记区块",
         f"在 {pf / 'modules' / '00-intent.md'} 追加/替换 RW 标记区块",
+        f"在 {pf / 'system' / 'registry.json'} 登记 requirements-workshop 子系统与技能（幂等）",
         f"准备需求输出目录 {pf / 'requirements-workshop' / 'output'}（保留已有运行；缺少时写入 README）",
     ]
     return actions, errors
@@ -123,6 +116,48 @@ def _copy_rw(src: Path, dest: Path) -> None:
             "rw-runs", "output", "pf-backup", "__pycache__", "*.pyc", ".rw-installed.json"
         ),
     )
+
+
+def _ensure_registry(pf: Path) -> None:
+    """Idempotently register the RW subsystem in the target PF registry."""
+    registry_path = pf / "system" / "registry.json"
+    if not registry_path.is_file():
+        registry = {
+            "schema": 1,
+            "name": "prompt-foundry",
+            "main": {"id": "main", "entry": "AGENTS.md", "index": "INDEX.md"},
+            "subsystems": [],
+            "skills": [],
+        }
+    else:
+        try:
+            registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f"无法读取 {registry_path}：{exc}") from exc
+    if not isinstance(registry, dict):
+        raise RuntimeError(f"{registry_path} 必须是 JSON 对象")
+    subsystems = registry.setdefault("subsystems", [])
+    if not isinstance(subsystems, list):
+        raise RuntimeError(f"{registry_path} 的 subsystems 必须是数组")
+    if not any(isinstance(item, dict) and item.get("id") == "requirements-workshop" for item in subsystems):
+        subsystems.append(
+            {
+                "id": "requirements-workshop",
+                "name": "Requirements Workshop",
+                "entry": "requirements-workshop/AGENTS.md",
+                "index": "requirements-workshop/INDEX.md",
+                "trigger": "项目开发类请求；见 modules/05-requirements-workshop.md",
+                "handoff_in": ["foundry-run/<slug>/requirements/request.md"],
+                "handoff_out": [
+                    "requirements-workshop/output/rw-<slug>/requirements-pack.json",
+                    "requirements-workshop/output/rw-<slug>/RW_REPORT.md",
+                    "requirements-workshop/output/rw-<slug>/CONFIRMATION.json",
+                ],
+                "skills": [],
+            }
+        )
+    registry_path.parent.mkdir(parents=True, exist_ok=True)
+    registry_path.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def apply_install(pf: Path, rw_root: Path, force: bool) -> list[str]:
@@ -157,6 +192,7 @@ def apply_install(pf: Path, rw_root: Path, force: bool) -> list[str]:
     output_readme = output_dir / "README.md"
     if not output_readme.exists():
         output_readme.write_text(OUTPUT_README, encoding="utf-8")
+    _ensure_registry(pf)
     metadata = {
         "schema_version": "1.0",
         "tool": "requirements-workshop",

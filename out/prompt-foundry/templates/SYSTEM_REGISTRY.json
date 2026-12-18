@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "name": "{{系统名}}",
+  "main": {
+    "id": "main",
+    "entry": "AGENTS.md",
+    "index": "INDEX.md"
+  },
+  "subsystems": [
+    {
+      "id": "{{子系统 id}}",
+      "name": "{{子系统名称}}",
+      "entry": "{{子系统入口，如 sub/AGENTS.md}}",
+      "index": "{{子系统索引，如 sub/INDEX.md}}",
+      "trigger": "{{什么时候必须交给这个子系统的独立会话}}",
+      "handoff_in": ["{{主系统交给子系统的输入文件}}"],
+      "handoff_out": ["{{子系统交回的文件}}"],
+      "skills": []
+    }
+  ],
+  "skills": [
+    {
+      "id": "session-mesh",
+      "path": "skills/session-mesh/SKILL.md"
+    }
+  ],
+  "policy": {
+    "session_isolation": "top-level-session",
+    "handoff": "file-only",
+    "organize_by": ["subsystem", "module", "content", "stage"],
+    "split_when": [
+      "context reaches 60 percent",
+      "one context compaction already happened",
+      "more than two long phases in one session",
+      "independent write scopes",
+      "another subsystem is needed"
+    ],
+    "skills_for_fixed_parts": true,
+    "nested_subagents": false
+  }
+}

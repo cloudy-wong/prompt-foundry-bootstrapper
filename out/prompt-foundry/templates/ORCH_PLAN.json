@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "mode": "ORCH",
+  "launch": "auto",
   "slug": "{{slug}}",
   "topology": "parallel",
   "reason": "{{为什么需要外部编排：规模 / 上下文 / 并行提速；写清触发证据}}",

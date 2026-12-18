@@ -2,6 +2,10 @@
 
 RW 通过“把自身安装进目标 PF 副本”的方式接入。安装器不会修改源 RW 与目标 PF 之外的目录；只有显式执行 `--apply` 时，才按下面列出的动作修改目标 PF。安装后，PF 在每次项目开发类请求进入契约前执行 RW 预检；缺层时完整审计并把补充需求并入 PF 的契约。
 
+## 会话边界（MESH）
+
+安装后的 PF 使用 `MESH` 执行模式把 RW 作为独立子系统会话运行：主系统与 RW 是不同顶层会话，主会话只保存原始请求副本、创建/记录 RW 会话并读取交接文件（`requirements-pack.json`、`RW_REPORT.md`、确认记录），不加载 RW 阶段模块、不运行 RW 阶段推进/确认命令、不代签。RW 会话按本系统自己的 `AGENTS.md`/`INDEX.md` 完成预检、审计、阶段与最终确认、gate 与 verify；其输出仍在 `requirements-workshop/output/rw-<slug>/`。具体计划、任务书、结果与校验见 PF 的 `modules/05-requirements-workshop.md`、`modules/12-subsystems.md`、`mesh/PROTOCOL.md` 与 `checks/orchestrate.py`。
+
 ## 强制规则（不可跳过）
 
 1. 所有 RW 生成的需求内容写入 `<PF>/requirements-workshop/output/rw-<slug>/`，每次 PF 运行一个独立目录；不得把 PF run 的 `requirements/` 当作 RW 输出目录。
@@ -29,7 +33,7 @@ python integration/install_pf_hook.py --pf /path/to/prompt-foundry --apply
 
 ## 运行语义
 
-- PF 收到项目开发类请求并在 `foundry_run init` 建好 run 后，读 `<PF>/modules/05-requirements-workshop.md`。
+- PF 收到项目开发类请求并在 `foundry_run init --execution-mode MESH` 建好 run 后，读 `<PF>/modules/05-requirements-workshop.md` 与 `modules/12-subsystems.md`，为主系统与 RW 分别建立/使用顶层会话（RW 会话 `kind=subsystem`、`system=requirements-workshop`、`entry=requirements-workshop/AGENTS.md`）。
 - 原始请求作为输入副本保存在 `<PF>/foundry-run/<slug>/requirements/request.md`；RW 通过 `--runs-root requirements-workshop/output --slug rw-<slug>` 运行，生成内容集中到 `<PF>/requirements-workshop/output/rw-<slug>/`。
 - PF 从 `requirements-workshop/output/rw-<slug>/requirements-pack.json` 读取机器可读需求，从 `RW_REPORT.md` 读取报告，从 `CONFIRMATION.json` 核验用户确认；旧位置的 `requirements/rw-<slug>` 若存在，只是兼容链接。
 - 预检返回 `RW_REQUIRED`（或显式强制）时，按 RW 模块依次完成 baseline、audit、closure。每个阶段都必须在 gate 前向用户完整展示该阶段全部关键点并记录确认（`CONFIRMATION-01-baseline.*`、`CONFIRMATION-02-audit.*`、`CONFIRMATION-03-closure.*`），不得跳过或合并；三个 RW gate 都必须退出 0，补充需求与假设并入 PF `BRIEF.md`。
@@ -40,6 +44,6 @@ python integration/install_pf_hook.py --pf /path/to/prompt-foundry --apply
 ## 证据与边界
 
 - 默认不修改当前 PF 本体；只有用户明确要求安装并授权后才执行 `--apply`。接入前先做 dry-run，发现陌生冲突默认拒绝，不使用 `--force` 绕过。
-- 安装器对 PF 的强制是“可执行指令 + 可验证 pack + 用户确认记录”的组合，不改变 PF 核心 `foundry_run.py` 的状态机。如果宿主 PF 不读取被注入的模块，自动触发就不会发生；真实 PF 运行中的自动加载仍需运行验证。
+- 安装器对 PF 的强制是“可执行指令 + 可验证 pack + 用户确认记录 + 会话计划/结果”的组合，不改变 PF 核心 `foundry_run.py` 的状态机。如果宿主 PF 不读取被注入的模块或不使用 MESH 会话，自动触发就不会发生；真实 PF 运行中的自动加载与分会话仍需运行验证。
 - 阶段确认与最终确认记录是流程证据，不代替语义评审；确认稿应让用户完整看到该阶段全部关键点（补充需求及验收标准、假设、问题默认路径等）。
 - 该钩子不适用于纯回答或非项目任务；PF 应在 BRIEF 中写明跳过原因。

@@ -1,7 +1,7 @@
 # 40 · 验证
 
 > Load when: 有成品待检查，或阶段性检查失败；BUILD/FOUNDRY 必经；LITE 做一次轻量核验。
-> Reads: `BRIEF.md`（如有）、`EVAL.md`（按 `templates/EVAL.md`，如适用）、`STATE.json`/`STATE.md`（如有）、`checks/foundry_run.py`、`checks/run_checks.py`、ORCH 时 `checks/orchestrate.py` 与 `orchestration/`、`playbooks/<type>.md` 的检查节（如有）。
+> Reads: `BRIEF.md`（如有）、`EVAL.md`（按 `templates/EVAL.md`，如适用）、`STATE.json`/`STATE.md`（如有）、`checks/foundry_run.py`、`checks/run_checks.py`、ORCH/MESH 时 `checks/orchestrate.py` 与 `orchestration/`、`playbooks/<type>.md` 的检查节（如有）。
 > Produces: 阶段 gate 的实际执行结果、机械检查结果、独立验证记录（BUILD/FOUNDRY/META；LITE 仅轻量核验）、ORCH 的验证会话结果与完成校验、质量门 G1–G7 结论、`EVAL.md`（如适用/需要时）、硬/软失败与未验证清单（LITE 可在回答中记录）。
 
 ## 先跑阶段 gate（脚本优先）
@@ -19,6 +19,15 @@
 - 所有工作会话 done 后，先由主会话/集成会话合并最终文件，再启动计划中的 `verify` 外部会话（新的顶层会话、全新上下文，只读最终交付），按 T1… 独立复验并写结果；不把 worker 的自述当验证。
 - 运行 `python checks/orchestrate.py check <run_dir> --complete`：要求 plan 合法、所有会话 done、结果与输出存在、检查退出码为 0、verify 会话完成。`manifest.json` 写 `"execution_mode": "ORCH"` 与 `"orchestration": "orchestration/plan.json"`；`run_checks.py` 会自动复验完整编排，并检查 `STATE.md` 记录执行模式。
 - 手动模式无法强制计量 token/工具调用/时长：在 `EVAL.md` 如实写明“未计量”，不要写成 0 或“预算守卫已通过”；自动模式记录实际用量/预算结果（若有）。
+- auto 模式（`launch=auto`）由 `checks/orchestrate.py run` 留下 `orchestration/runs/<id>.json|jsonl` 证据；`check --complete` 会重新验证 session id、持久化会话头的 `delegationDepth=0`（非子代理）、无嵌套 agent 工具/DSH 会话命令与预算。不能用假证据或未验证的 manual 记录冒充 auto。
+
+## MESH 验证
+
+- 确认 `system/registry.json` 有效（`python checks/orchestrate.py registry` 退出 0），每个子系统/模块/内容会话使用独立顶层会话、任务书与结果；`orchestrate.py check <run_dir> --complete` 退出 0；`manifest.json` 写 `execution_mode=MESH` 与 `orchestration`，`EVAL.md` 记录各会话 id/kind/依赖/启动方式与检查退出码。
+- 主会话不内联执行子系统：核对 RW 等子系统的交接文件与 `rw_confirm.py check` / `rw_run.py verify` 结果，而不是在主会话重跑其阶段；未确认、未验证或 pack 缺失不得通过。
+- 对 META 产物：按 `playbooks/prompt-system.md` 验证继承的 `mesh/PROTOCOL.md`、`checks/orchestrate.py`、`system/registry.json`、`skills/session-mesh/SKILL.md` 与入口标记；在产物根运行 `registry`、`selftest` 与会话负例，缺注册表/技能/verify 依赖必须失败。
+- 继承的会话网格还要包含 `checks/dsh_session.py` 与 `config/dsh/` 覆盖层；在产物根运行 `python checks/dsh_session.py doctor`、`dsh_session.py selftest`，并检查其 auto 模式真的生成顶层会话证据（没有 DSH 环境时只能标 manual-unverified）。
+- 继承验证要实际运行并记录（命令、退出码、正反夹具）；只写“已继承”不算通过。
 
 ## 检查器负例/变异自测
 

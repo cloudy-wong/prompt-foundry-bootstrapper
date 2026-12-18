@@ -45,7 +45,7 @@ from rw_core import (  # noqa: E402
     verify_audit_artifacts,
 )
 
-SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+SLUG_RE = re.compile(r"^[A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff._-]{0,63}$")
 STAGES = ("baseline", "audit", "closure", "done")
 BEGIN_PF_MARKER = "<!-- RW-PF-HOOK:BEGIN -->"
 
@@ -69,6 +69,8 @@ def default_runs_root() -> Path:
 
 
 def run_dir_for(runs_root: Path, slug: str) -> Path:
+    if not isinstance(slug, str) or not SLUG_RE.fullmatch(slug) or slug in {".", ".."}:
+        raise ValueError("RW slug 只能包含字母、数字、中文、点、下划线和连字符（1-64 字符，不能含路径）")
     return Path(runs_root) / slug
 
 
@@ -248,6 +250,24 @@ def cmd_gate(args) -> int:
             return _gate_fail(args, run_dir, state, stage, errors)
         emit(args, f"gate {stage} PASS（运行已完成）", {"ok": True, "stage": stage, "already_done": True})
         return 0
+    if state.get("domain") not in domains:
+        return _gate_fail(args, run_dir, state, stage or "unknown", [f"未知领域：{state.get('domain')!r}"])
+    # Stage advance requires the user's confirmation of every key point for
+    # this stage and all previous stages; the check is bound to content hashes.
+    try:
+        from rw_confirm import previous_stage_errors, stage_record_errors
+
+        confirmation_errors = stage_record_errors(run_dir, stage) + previous_stage_errors(run_dir, stage)
+    except Exception as exc:  # noqa: BLE001
+        confirmation_errors = [f"无法校验阶段确认：{exc}"]
+    if confirmation_errors:
+        return _gate_fail(
+            args,
+            run_dir,
+            state,
+            stage,
+            ["阶段关键点确认未完成或已失效：" + "；".join(confirmation_errors)],
+        )
     precheck = read_json(run_dir / "PRECHECK.json")
     baseline_path = run_dir / "C_BASELINE.json"
     if stage == "baseline":
@@ -406,6 +426,14 @@ def cmd_verify(args) -> int:
         return 1
     domains = load_domains(ROOT / "baselines")
     errors = verify_audit_artifacts(run_dir, state, domains)
+    if not errors:
+        try:
+            pack = read_json(run_dir / "requirements-pack.json")
+            from rw_confirm import final_confirmation_errors
+
+            errors.extend(final_confirmation_errors(run_dir, state, pack))
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"无法校验用户确认：{exc}")
     if errors:
         message = "verify FAIL：\n" + "\n".join(f"- {item}" for item in errors)
         if getattr(args, "json", False):

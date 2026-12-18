@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,6 +26,7 @@ CONFIRMATION_SCOPE = "all_key_points"
 COMMON_SOURCE_FILES = ("REQUEST.md", "PRECHECK.json", "requirements-pack.json")
 AUDITED_SOURCE_FILES = ("C_BASELINE.json", "COVERAGE.json", "REQUIREMENTS.json", "DECISIONS.json")
 STAGE_ORDER = ("baseline", "audit", "closure")
+SLUG_RE = re.compile(r"^[A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff._-]{0,63}$")
 STAGE_INFO = {
     "baseline": {
         "title": "C 基线与范围",
@@ -71,6 +73,8 @@ def default_runs_root() -> Path:
 
 
 def run_dir_for(runs_root: Path, slug: str) -> Path:
+    if not isinstance(slug, str) or not SLUG_RE.fullmatch(slug) or slug in {".", ".."}:
+        raise ValueError("RW slug 只能包含字母、数字、中文、点、下划线和连字符（1-64 字符，不能含路径）")
     return Path(runs_root) / slug
 
 
@@ -113,6 +117,9 @@ def validate_finished(state: dict, pack: dict) -> None:
             raise RuntimeError(f"跳过型 pack 的 gate.decision 不是 SKIPPED：{decision!r}")
     else:
         raise RuntimeError(f"未知的 pack.status：{pack_status!r}；不能确认")
+    pack_slug = pack.get("run", {}).get("slug") if isinstance(pack.get("run"), dict) else None
+    if isinstance(pack_slug, str) and pack_slug and state.get("slug") and pack_slug != state.get("slug"):
+        raise RuntimeError(f"pack 与运行 slug 不一致：{pack_slug!r} != {state.get('slug')!r}")
 
 
 def source_file_names(pack: dict) -> tuple[str, ...]:
@@ -127,7 +134,21 @@ def snapshot_files(run_dir: Path, names: tuple[str, ...]) -> tuple[dict[str, str
         path = run_dir / name
         if not path.is_file() or path.stat().st_size == 0:
             raise RuntimeError(f"确认所需的产物缺失或为空：{path.name}")
-        hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        if name == "requirements-pack.json":
+            # generated_at is a render timestamp, not requirement content; a
+            # re-render with identical content must not invalidate a confirmation.
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    data.pop("generated_at", None)
+                    raw = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                else:
+                    raw = path.read_bytes()
+            except (OSError, json.JSONDecodeError):
+                raw = path.read_bytes()
+            hashes[name] = hashlib.sha256(raw).hexdigest()
+        else:
+            hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     payload = json.dumps(hashes, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashes, hashlib.sha256(payload).hexdigest()
 
@@ -670,32 +691,11 @@ def cmd_check(args) -> int:
         return cmd_stage_check(args)
     runs_root = Path(args.runs_root) if args.runs_root else default_runs_root()
     run_dir, state, pack = load_run(runs_root, args.slug)
-    validate_finished(state, pack)
-    record = load_existing_record(run_dir)
-    if record is None:
-        print("确认检查 FAIL：缺少 CONFIRMATION.json；先运行 summary 并取得用户确认。")
+    errors = final_confirmation_errors(run_dir, state, pack)
+    if errors:
+        print("确认检查 FAIL：" + "；".join(errors))
         return 1
-    if not (run_dir / SUMMARY_NAME).is_file() or (run_dir / SUMMARY_NAME).stat().st_size == 0:
-        print("确认检查 FAIL：缺少 CONFIRMATION.md；先运行 summary。")
-        return 1
-    _hashes, digest = source_snapshot(run_dir, pack)
-    if record.get("source_sha256") != digest:
-        print("确认检查 FAIL：需求内容已变化，旧确认失效；请重新生成确认稿并请用户确认。")
-        return 1
-    stage_errors = stage_confirmation_errors(run_dir, pack)
-    if stage_errors:
-        print("确认检查 FAIL：执行阶段确认未完成或已过期：" + "；".join(stage_errors))
-        return 1
-    if record.get("status") != "confirmed":
-        print(f"确认检查 FAIL：当前确认状态为 {record.get('status')!r}，尚未得到用户明确确认。")
-        return 1
-    if (
-        record.get("confirmation_scope") != CONFIRMATION_SCOPE
-        or record.get("confirmed_key_points") != "all"
-    ):
-        print("确认检查 FAIL：当前确认记录没有覆盖全部关键点，不能继续；请重新确认完整确认稿。")
-        return 1
-    print(f"确认检查 PASS：{run_dir}（用户已确认全部关键点，source_sha256={digest}）")
+    print(f"确认检查 PASS：{run_dir}（用户已确认全部关键点）")
     return 0
 
 
@@ -1067,6 +1067,18 @@ def stage_record_errors(run_dir: Path, stage: str) -> list[str]:
         return errors + [f"{stage} 确认记录无法读取：{exc}"]
     if record.get("status") != "confirmed":
         errors.append(f"{stage} 尚未确认（status={record.get('status')!r}）")
+    record_stage = record.get("stage")
+    if record_stage is not None and record_stage != stage:
+        errors.append(f"{stage} 确认记录的 stage {record_stage!r} 与阶段不一致")
+    state_path = run_dir / "STATE.json"
+    if state_path.is_file():
+        try:
+            state = read_json(state_path)
+        except (OSError, json.JSONDecodeError):
+            state = None
+        if isinstance(state, dict) and record.get("slug") is not None:
+            if record.get("slug") != state.get("slug"):
+                errors.append(f"{stage} 确认记录的 slug 与运行不一致")
     if (
         record.get("confirmation_scope") != CONFIRMATION_SCOPE
         or record.get("confirmed_key_points") != "all"
@@ -1094,6 +1106,37 @@ def stage_confirmation_errors(run_dir: Path, pack: dict) -> list[str]:
     errors: list[str] = []
     for stage in STAGE_ORDER:
         errors.extend(stage_record_errors(run_dir, stage))
+    return errors
+
+
+def final_confirmation_errors(run_dir: Path, state: dict, pack: dict) -> list[str]:
+    """Validate the final all-key-points confirmation bound to current content."""
+    errors: list[str] = []
+    try:
+        validate_finished(state, pack)
+    except RuntimeError as exc:
+        return [str(exc)]
+    errors.extend(stage_confirmation_errors(run_dir, pack))
+    record = load_existing_record(run_dir)
+    if record is None:
+        return errors + ["缺少 CONFIRMATION.json；先运行 summary 并取得用户确认"]
+    if not (run_dir / SUMMARY_NAME).is_file() or (run_dir / SUMMARY_NAME).stat().st_size == 0:
+        errors.append("缺少 CONFIRMATION.md；先运行 summary")
+    try:
+        _hashes, digest = source_snapshot(run_dir, pack)
+    except RuntimeError as exc:
+        return errors + [str(exc)]
+    if record.get("source_sha256") != digest:
+        errors.append("需求内容已变化，旧确认失效；请重新生成确认稿并请用户确认")
+    if record.get("status") != "confirmed":
+        errors.append(f"当前确认状态为 {record.get('status')!r}，尚未得到用户明确确认")
+    if (
+        record.get("confirmation_scope") != CONFIRMATION_SCOPE
+        or record.get("confirmed_key_points") != "all"
+    ):
+        errors.append("当前确认记录没有覆盖全部关键点")
+    if record.get("slug") is not None and state.get("slug") and record.get("slug") != state.get("slug"):
+        errors.append("确认记录的 slug 与运行不一致")
     return errors
 
 

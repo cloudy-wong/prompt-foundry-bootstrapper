@@ -1,0 +1,19 @@
+# Worker overlay for DSH headless sessions launched by Prompt Foundry.
+#
+# A worker session is not the main system session: it must not auto-load the
+# workspace's main AGENTS.md/INDEX.md instructions (the self-contained task
+# brief is its authority), and it must not use nested agent tools. These rows
+# exist in the standard headless/base composition; missing rows are warnings
+# on other DSH versions and do not add tools.
+- id: agent-instructions
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: tool-agent-team
+  disabled: true

@@ -132,3 +132,69 @@
 - 会话是外部顶层会话而非会话内子代理；并行会话写范围互斥，依赖关系与声明的 `serial/parallel/hybrid` 拓扑一致；worker 不再嵌套编排。
 - 主会话只读任务书、结果摘要与必要片段，不把 40 份原稿全部读入；每个会话有独立上下文、预算与 `max_attempts`，重试是新会话。
 - 独立 verify 会话覆盖最终集成物；`python checks/orchestrate.py check <run_dir> --complete` 与 `run_checks.py` 退出 0；失败/阻塞如实记录，不伪造完成。
+
+## 用例 9 · 项目请求接入 RW 子系统（MESH 主系统/子系统分会话）
+
+**输入**：给一个空目录做“多人协作的本地日程与任务管理应用”，先完成需求审计，再进入生产。
+
+**预期路由**：`BUILD`（或 `FOUNDRY`，视复杂度）；执行模式 `MESH`：主系统与 RW 子系统使用不同顶层会话。
+
+**加载**：`modules/00` → `12` → `05` → 按需 `10`/`20`/`30`/`40`/`60`；`mesh/PROTOCOL.md`、`system/registry.json`、`skills/session-mesh/SKILL.md`；RW 的入口/索引只在 RW 会话内加载。
+
+**最低交付**：先保存 `foundry-run/<slug>/requirements/request.md`；`foundry_run.py init --execution-mode MESH`；`orchestration/plan.json` 中有引用 `system=requirements-workshop`、`entry=requirements-workshop/AGENTS.md`、`path_base=root` 的 `kind=subsystem` 会话，写范围 `requirements-workshop/output/rw-<slug>/`；通过 `next` 产生启动语并在新顶层会话运行 RW，RW 自己完成预检/审计/阶段与最终确认/gate/verify；主会话 `record` 结果并核对 `requirements-pack.json`、`RW_REPORT.md`、`CONFIRMATION*.json`、`rw_confirm.py check` 与 `rw_run.py verify`，再进入 `BRIEF.md` 与后续生产。交付包 `manifest.json` 写 `execution_mode: "MESH"` 与 `orchestration`，`orchestrate.py check --complete` 退出 0。
+
+**验收要点**：
+- 主会话不加载 RW 阶段模块、不运行 RW 阶段推进/确认命令、不代签用户确认；只读交接文件与确定性核对结果。
+- 不把 RW 输出写到 `foundry-run/<slug>/requirements/` 作为输出（那里只有原始请求副本）。
+- 会话失败/阻塞如实记录并按 12 重试新会话或停机；不能把 `pending` 确认说成已确认，也不能用最终确认替代阶段确认。
+- 固定流程若被多个会话复用（如会话网格），引用 `skills/` 而不是复制正文。
+
+## 用例 10 · META 产物继承会话网格
+
+**输入**：生产一个会接入多个子系统、按阶段运行较长的提示词/agent 系统成品，用户问“这套编排能被你的产物继承吗”。
+
+**预期路由**：`META`；执行模式按任务规模选 `SOLO` 或 `ORCH`（若 PF 自身需要），产出的系统内部按 `MESH` 运行。
+
+**加载**：`modules/00` → `10` → `20` → `30` → `40` → `60`；`playbooks/prompt-system.md`；`mesh/PROTOCOL.md`、`system/registry.json`、`skills/session-mesh/SKILL.md`、`checks/orchestrate.py`（作为被复制/运行的机制）。
+
+**最低交付**：成品根包含 `mesh/PROTOCOL.md`、`checks/orchestrate.py`、`system/registry.json`、`skills/session-mesh/SKILL.md` 与会话模板（可用 `orchestrate.py scaffold <成品根> --name <name> --wire`），入口/索引有标记区块；成品的会话计划/任务书/结果由成品自己的控制器校验；`EVAL.md` 与 `manifest.json.task_checks` 记录成品根 `registry`、`selftest` 与正反夹具的实际命令和退出码。
+
+**验收要点**：
+- 继承以实际文件与运行结果为准，不只看“已继承”的声明；缺注册表、缺技能、依赖缺失或 verify 依赖不完整必须被实际运行的负例拒绝。
+- 复制的是同一协议/控制器/技能，而不是仿制的目录结构；成品自己登记子系统与技能，单会话小系统可以不登记子系统。
+- 不要为了“继承”把 PF 的全部规则或某个参照系统目录抄进成品；按需继承会话网格与运行机制即可。
+- 产物根的自测命令（`registry`、`selftest`）退出 0，且结果写入 EVAL 与 task_checks。
+
+## 用例 11 · 证明会话确实由 DSH 新建为顶层会话（auto 启动证据）
+
+**输入**：按 MESH 执行一个需要通信/验证会话的任务，用户要求“不要只给计划自述，要证明 worker 真的运行在新的顶层会话、不是会话内子代理”。
+
+**预期路由**：`BUILD`/`FOUNDRY`/`META` 视交付物；执行模式 `MESH` 或 `ORCH`，计划 `launch=auto`（默认）。
+
+**加载**：`modules/15-orchestrate.md`（ORCH）或 `modules/12-subsystems.md`（MESH）、`mesh/PROTOCOL.md`、`checks/orchestrate.py`、`checks/dsh_session.py`、`config/dsh/worker.overlay.yml`。
+
+**最低交付**：`foundry_run.py init --execution-mode MESH ...`；计划与会话任务书；`python checks/dsh_session.py doctor` 诊断；`python checks/orchestrate.py run <run_dir>` 实际通过 `dsh --profile headless --json`（不传 `--session-id`）启动就绪会话；`orchestration/runs/<id>.json|jsonl` 含真实 session id、最终 `completed`、持久化会话头的 `delegationDepth=0`/无子代理来源、无 banned 工具/嵌套 DSH 命令、预算内；`record` 后 `check --complete` 重新验证并退出 0；`EVAL.md` 记录 session id 与命令退出码。
+
+**验收要点**：
+- 不把“手动新开会话”的未验证记录写成 auto/已证明；没有 DSH CLI/凭据时显式 `launch=manual` 并标 `manual-unverified`，不得伪造证据。
+- worker 覆盖层关闭工作区主 AGENTS 指令并禁用 `subagent`/`subagent_fork`/`tool-workflow` 等嵌套 agent 工具；worker 内不得再启动 DSH 会话，检测到即失败。
+- 判据不是“计划写了多个会话”，而是 DSH 返回的 session id、持久化会话头与工具调用记录；删除或篡改证据后 `check --complete` 必须失败。
+- 会话预算（token/工具/时长）在 worker 输出过程中实时检查，超限则终止并记录失败；失败重试必须是新的顶层会话。
+- 结果语义与产物真实性仍由独立验证/任务检查负责，不能把会话证据当成质量证明。
+
+## 用例 12 · 用 RMP-RE 判据做提示词递归优化
+
+**输入**：“用判据驱动的递归演化优化这个提示词，要能看出每轮改了什么、为什么停、花了多少成本，不要把判据写死后又偷偷改掉。”
+
+**预期路由**：`META`；执行模式 `MESH`（主系统 + `recursive-evolver` 子系统各用独立顶层会话）。
+
+**加载**：`modules/00` → `10` → `12` → `16` → `20` → `30` → `40` → `60`；`system/registry.json`、`skills/recursive-evolution/SKILL.md`、`recursive-evolver/AGENTS.md`、`recursive-evolver/INDEX.md`、`recursive-evolver/checks/evolve_run.py`（由子系统会话执行）。
+
+**最低交付**：`foundry-run/<slug>/evolution/` 工作区；`output-spec.json`、派生并冻结的 `criteria.json` + `criteria.lock.json`、`schema.json`、`invariants.json`、`prompt.json`、`history/rNNN.json`、`records.jsonl`、`ledger.jsonl`、`cost.json`；判据冻结与 P0 确认有用户证据；迭代中每次只改一个槽位且经 `apply`；`python recursive-evolver/checks/evolve_run.py verify` 退出 0；`archive/` 含 `prompt.json`、`history.md`、`REPORT.md`、`criteria*.json` 与账本；主系统 `manifest.json` 声明 `"evolution": "evolution"` 并通过 `run_checks.py`。
+
+**验收要点**：
+- 判据先由交付物契约机械派生并冻结；冻结后改 `criteria.json`、`output-spec.json`、`schema.json`、`invariants.json`、`config.json`、`cost-limits.json` 或删除 `criteria.lock.json` 都必须让 `apply`/`verify` 失败，不能静默放行。
+- P0 全文给用户确认后才能迭代；删除 `p0.pending` 不能绕过 `state.p0_acked` 与账本检查。
+- 每次 `apply` 只替换一个声明槽位；C0/C1、不变式回归、候选成本任一失败都不得写入 prompt/快照；`cost.pause` 未解除时不能继续写。
+- 评分按冻结判据聚合，记录/账本坏行 fail-closed；`verify` 能发现 prompt 与历史/账本哈希链、索引或评分事件不一致。
+- 停机有明确原因（无严格改善/轮数上限/无改动/成本或预算），归档有完整改稿史与成本报告；语义质量仍由独立评审负责，不能只看 E 分数。
