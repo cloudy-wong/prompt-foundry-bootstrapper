@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "round": 0
+  },
+  "slots": {
+    "Task": {
+      "text": "根据输入生成一份结构清晰、可逐项检查的交付物。"
+    },
+    "Inputs": {
+      "vars": {
+        "request": {
+          "type": "string",
+          "required": true,
+          "desc": "用户的一句话需求"
+        },
+        "context": {
+          "type": "string",
+          "required": false,
+          "desc": "补充材料"
+        }
+      }
+    },
+    "Procedure": {
+      "steps": [
+        {
+          "id": "s1",
+          "text": "读取 {request} 与 {context}，列出交付物要点。",
+          "uses": [
+            "request",
+            "context"
+          ],
+          "produces": []
+        },
+        {
+          "id": "s2",
+          "text": "按要点生成正文。",
+          "uses": [
+            "request",
+            "context"
+          ],
+          "produces": [
+            "out.result"
+          ]
+        }
+      ]
+    },
+    "Output": {
+      "schema": {
+        "result": {
+          "type": "string",
+          "desc": "最终交付物正文"
+        }
+      }
+    },
+    "Checks": {
+      "rules": [
+        "核对输出 {out.result} 是否覆盖全部输入要点。"
+      ]
+    }
+  }
+}

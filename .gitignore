@@ -35,3 +35,6 @@ Thumbs.db
 
 # requirements-workshop: runtime work state stays local
 out/prompt-foundry/requirements-workshop/work/
+
+# recursive-evolver: runtime active-workspace pointer
+out/prompt-foundry/recursive-evolver/.state/

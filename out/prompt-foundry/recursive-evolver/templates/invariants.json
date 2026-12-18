@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "invariants": [
+    {
+      "id": "i1",
+      "name": "槽位集合与槽位表一致",
+      "kind": "slot_set"
+    },
+    {
+      "id": "i2",
+      "name": "每个输出字段都有步骤产出",
+      "kind": "output_covered"
+    },
+    {
+      "id": "i3",
+      "name": "不存在未声明的输入变量",
+      "kind": "vars_defined"
+    },
+    {
+      "id": "i4",
+      "name": "提示词总长不超过上限",
+      "kind": "max_chars",
+      "value": 4000
+    },
+    {
+      "id": "i5",
+      "name": "不出现占位符",
+      "kind": "no_placeholder",
+      "pattern": "TODO|待补充|TBD|XXX"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "carrier": "markdown",
+  "audience": "需要按固定流程生成交付物、并希望结果可逐项检查的团队成员",
+  "sections": [
+    "目标",
+    "输入",
+    "步骤",
+    "输出格式",
+    "质量检查"
+  ],
+  "include": [
+    {
+      "name": "包含可执行编号步骤",
+      "pattern": "(?m)^\\s*\\d+\\.\\s+\\S",
+      "min": 3,
+      "weight": 2
+    },
+    {
+      "name": "声明输入变量",
+      "pattern": "\\{[A-Za-z_][A-Za-z0-9_]*\\}",
+      "min": 1,
+      "weight": 1
+    }
+  ],
+  "exclude": [
+    {
+      "name": "不出现绝对化承诺",
+      "pattern": "保证完美|绝对正确",
+      "weight": 1
+    }
+  ],
+  "measures": [
+    {
+      "name": "chars",
+      "op": ">=",
+      "value": 200,
+      "weight": 1
+    },
+    {
+      "name": "sections",
+      "op": ">=",
+      "value": 5,
+      "weight": 1
+    }
+  ]
+}

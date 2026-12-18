@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "prompt_chars": 8000,
+  "prompt_growth": 0.5,
+  "payload_ratio": 0.9,
+  "p2": 0.8,
+  "records_per_round": 30,
+  "no_improve_streak": 2
+}

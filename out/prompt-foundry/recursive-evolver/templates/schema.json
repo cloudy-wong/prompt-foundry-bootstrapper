@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "roles": {
+    "text": {
+      "multi": true,
+      "min": 1
+    },
+    "input_decl": {
+      "multi": false,
+      "min": 0
+    },
+    "procedure": {
+      "multi": false,
+      "min": 1
+    },
+    "output_decl": {
+      "multi": false,
+      "min": 1
+    },
+    "rules": {
+      "multi": true,
+      "min": 0
+    }
+  },
+  "slots": {
+    "Task": "text",
+    "Inputs": "input_decl",
+    "Procedure": "procedure",
+    "Output": "output_decl",
+    "Checks": "rules"
+  },
+  "affects": {}
+}
